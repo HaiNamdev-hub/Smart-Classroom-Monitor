@@ -1,5 +1,8 @@
 <template>
   <div class="class-page">
+    <div v-if="supportDataWarning" class="support-data-warning" role="status">
+      {{ supportDataWarning }}
+    </div>
     <!-- HEADER -->
     <div class="page-header">
       <div>
@@ -218,6 +221,8 @@
                       ✎
                     </button>
 
+                    <button class="btn-members" title="Quản lý Sinh viên trong lớp" @click="openMembers(classItem)">♙</button>
+
                     <button
                       class="btn-delete"
                       title="Xóa lớp học"
@@ -275,16 +280,17 @@
       </template>
     </div>
 
+    <Teleport to="body">
     <!-- MODAL ADD / EDIT -->
     <div
       v-if="showModal"
       class="modal-overlay"
       @click.self="closeModal"
     >
-      <div class="modal">
-        <div class="modal-header">
+      <div class="admin-crud-modal" role="dialog" aria-modal="true" aria-labelledby="admin-class-modal-title">
+        <div class="admin-crud-modal-header">
           <div>
-            <h2>
+            <h2 id="admin-class-modal-title">
               {{
                 editingClass
                   ? 'Chỉnh sửa lớp học'
@@ -390,7 +396,7 @@
           </div>
 
           <!-- Footer -->
-          <div class="modal-footer">
+          <div class="admin-crud-modal-footer">
             <button
               type="button"
               class="btn-cancel"
@@ -417,6 +423,44 @@
         </form>
       </div>
     </div>
+    </Teleport>
+
+    <Teleport to="body">
+      <div v-if="membersModalOpen" class="modal-overlay" @click.self="membersModalOpen = false">
+        <section class="admin-crud-modal members-modal" role="dialog" aria-modal="true" aria-labelledby="members-title">
+          <div class="admin-crud-modal-header">
+            <div><h2 id="members-title">Thành viên — {{ selectedClass?.ten_lop }}</h2><p>Thành viên hiện tại và thêm Sinh viên vào lớp.</p></div>
+            <button class="close-button" @click="membersModalOpen = false">×</button>
+          </div>
+          <p v-if="membersError" class="form-error">{{ membersError }}</p>
+          <div class="member-filters">
+            <select v-model="memberFilters.khoa_id" @change="memberFilters.nganh_id=''; refreshMemberLists()"><option value="">Tất cả khoa</option><option v-for="faculty in faculties" :key="faculty.id" :value="faculty.id">{{ faculty.ten_khoa }}</option></select>
+            <select v-model="memberFilters.nganh_id" @change="refreshMemberLists()"><option value="">Tất cả ngành</option><option v-for="department in filteredDepartments" :key="department.id" :value="department.id">{{ department.ten_nganh }}</option></select>
+            <input v-model="memberFilters.nam_trung_tuyen" type="number" min="1900" :max="new Date().getFullYear()+1" placeholder="Năm tuyển sinh" @change="refreshMemberLists()" />
+          </div>
+          <div class="members-grid">
+            <div>
+              <h3>Đang học ({{ classMembers.length }})</h3>
+              <input v-model="memberSearch" placeholder="Tìm tên, email hoặc MSSV" @input="loadMembers" />
+              <div v-for="member in classMembers" :key="member.nguoi_dung_id" class="member-row">
+                <span><strong>{{ member.ho_ten }}</strong><small>{{ member.ma_sinh_vien }} · {{ member.email }} · {{ member.ten_khoa }} / {{ member.ten_nganh }}</small></span>
+                <button class="btn-delete" @click="removeMember(member)">Gỡ</button>
+              </div>
+              <p v-if="!classMembers.length">Chưa có thành viên khớp bộ lọc.</p>
+            </div>
+            <div>
+              <h3>Thêm Sinh viên</h3>
+              <input v-model="candidateSearch" placeholder="Tìm tên, email hoặc MSSV" @input="loadCandidates" />
+              <div v-for="student in candidates" :key="student.nguoi_dung_id" class="member-row">
+                <span><strong>{{ student.ho_ten }}</strong><small>{{ student.ma_sinh_vien }} · {{ student.email }} · {{ student.ten_khoa }} / {{ student.ten_nganh }}</small></span>
+                <button class="btn-members" @click="addMember(student)">Thêm</button>
+              </div>
+              <p v-if="!candidates.length">Không có Sinh viên phù hợp.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -430,6 +474,7 @@ export default {
       saving: false,
 
       errorMessage: '',
+      supportDataWarning: '',
       formError: '',
 
       // Data
@@ -446,6 +491,17 @@ export default {
       lastPage: 1,
       totalClasses: 0,
       perPage: 9,
+      classListRequestId: 0,
+      membersModalOpen: false,
+      selectedClass: null,
+      classMembers: [],
+      candidates: [],
+      faculties: [],
+      departments: [],
+      memberFilters: { khoa_id: '', nganh_id: '', nam_trung_tuyen: '' },
+      memberSearch: '',
+      candidateSearch: '',
+      membersError: '',
 
       // Modal
       showModal: false,
@@ -462,6 +518,7 @@ export default {
   },
 
   computed: {
+    filteredDepartments() { return this.departments.filter((item) => !this.memberFilters.khoa_id || String(item.khoa_id) === String(this.memberFilters.khoa_id)) },
     hasFilter() {
       return Boolean(
         this.search ||
@@ -549,6 +606,7 @@ export default {
 
   beforeUnmount() {
     clearTimeout(this.searchTimer)
+    this.classListRequestId++
   },
 
   methods: {
@@ -559,11 +617,13 @@ export default {
     async getData() {
       this.loading = true
       this.errorMessage = ''
+      this.supportDataWarning = ''
 
       try {
-        await Promise.all([
+        await Promise.allSettled([
           this.getClasses(false),
           this.getLecturers(),
+          this.getAcademicFilters(),
         ])
       } catch (error) {
         this.errorMessage = apiError(error)
@@ -582,6 +642,7 @@ export default {
     ========================== */
 
     async getClasses(showLoading = true) {
+      const requestId = ++this.classListRequestId
       if (showLoading) {
         this.loading = true
       }
@@ -611,6 +672,8 @@ export default {
           }
         )
 
+        if (requestId !== this.classListRequestId) return
+
         this.classes = data.data ?? []
 
         this.currentPage =
@@ -625,6 +688,7 @@ export default {
         this.perPage =
           data.per_page ?? 9
       } catch (error) {
+        if (requestId !== this.classListRequestId) return
         this.errorMessage = apiError(error)
 
         console.error(
@@ -632,7 +696,7 @@ export default {
           error
         )
       } finally {
-        if (showLoading) {
+        if (showLoading && requestId === this.classListRequestId) {
           this.loading = false
         }
       }
@@ -651,6 +715,7 @@ export default {
         this.lecturers =
           data.data ?? []
       } catch (error) {
+        this.supportDataWarning = 'Khong tai duoc danh sach giang vien. Danh sach lop van hien thi; thao tac tao/sua co the bi gioi han.'
         console.error(
           'Lỗi tải giảng viên:',
           error
@@ -658,6 +723,53 @@ export default {
 
         throw error
       }
+    },
+
+    async getAcademicFilters() {
+      try {
+        const [facultyResponse, departmentResponse] = await Promise.all([api.get('/admin/khoa', { params: { per_page: 100 } }), api.get('/admin/nganh')])
+        this.faculties = facultyResponse.data.data ?? []
+        this.departments = Array.isArray(departmentResponse.data) ? departmentResponse.data : (departmentResponse.data.data ?? [])
+      } catch (error) { this.supportDataWarning = 'Không tải được bộ lọc khoa/ngành.' }
+    },
+
+    async openMembers(classItem) {
+      this.selectedClass = classItem
+      this.membersModalOpen = true
+      this.membersError = ''
+      this.memberSearch = ''
+      this.candidateSearch = ''
+      this.memberFilters = { khoa_id: '', nganh_id: '', nam_trung_tuyen: '' }
+      await Promise.all([this.loadMembers(), this.loadCandidates()])
+    },
+    refreshMemberLists() { this.loadMembers(); this.loadCandidates() },
+    memberFilterParams() { return { khoa_id: this.memberFilters.khoa_id || undefined, nganh_id: this.memberFilters.nganh_id || undefined, nam_trung_tuyen: this.memberFilters.nam_trung_tuyen || undefined } },
+    async loadMembers() {
+      if (!this.selectedClass) return
+      try {
+        const { data } = await api.get(`/admin/lop-hoc/${this.selectedClass.id}/sinh-vien`, { params: { ...this.memberFilterParams(), search: this.memberSearch || undefined, per_page: 100 } })
+        this.classMembers = data.members?.data ?? []
+      } catch (error) { this.membersError = apiError(error) }
+    },
+    async loadCandidates() {
+      if (!this.selectedClass) return
+      try {
+        const { data } = await api.get(`/admin/lop-hoc/${this.selectedClass.id}/sinh-vien/co-the-them`, { params: { ...this.memberFilterParams(), search: this.candidateSearch || undefined, per_page: 100 } })
+        this.candidates = data.data ?? []
+      } catch (error) { this.membersError = apiError(error) }
+    },
+    async addMember(student) {
+      try {
+        await api.post(`/admin/lop-hoc/${this.selectedClass.id}/sinh-vien`, { nguoi_dung_id: student.nguoi_dung_id })
+        await Promise.all([this.loadMembers(), this.loadCandidates(), this.getClasses(false)])
+      } catch (error) { this.membersError = apiError(error) }
+    },
+    async removeMember(student) {
+      if (!window.confirm(`Gỡ ${student.ho_ten} khỏi lớp? Lịch sử học tập được giữ lại.`)) return
+      try {
+        await api.delete(`/admin/lop-hoc/${this.selectedClass.id}/sinh-vien/${student.nguoi_dung_id}`)
+        await Promise.all([this.loadMembers(), this.loadCandidates(), this.getClasses(false)])
+      } catch (error) { this.membersError = apiError(error) }
     },
 
     /* =========================
@@ -776,6 +888,11 @@ export default {
           'Vui lòng chọn giảng viên.'
 
         return
+      }
+
+      if (this.editingClass && String(this.form.giang_vien_id) !== String(this.editingClass.giang_vien_id ?? this.getLecturer(this.editingClass)?.id ?? '')) {
+        const confirmed = window.confirm('Chuyen Giang vien phu trach lop? Thao tac bi tu choi neu lop con phien giam sat, bai thi dang dien ra hoac luot lam chua nop.')
+        if (!confirmed) return
       }
 
       this.saving = true
@@ -967,8 +1084,8 @@ export default {
 
   color: #315de5;
 
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 
   letter-spacing: 1.4px;
 }
@@ -978,7 +1095,7 @@ export default {
 
   color: #1e293b;
 
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
 }
 
 .page-description {
@@ -986,7 +1103,7 @@ export default {
 
   color: #8a94a6;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .btn-add {
@@ -1007,8 +1124,8 @@ export default {
 
   cursor: pointer;
 
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 
   transition: 0.2s;
 }
@@ -1020,7 +1137,7 @@ export default {
 }
 
 .btn-add span {
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   line-height: 1;
 }
 
@@ -1071,13 +1188,13 @@ export default {
 
   border-radius: 11px;
 
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .stat-card span {
   color: #818a9c;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .stat-card h3 {
@@ -1093,7 +1210,7 @@ export default {
 
   color: #a0a7b5;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 .blue {
@@ -1114,6 +1231,15 @@ export default {
 /* =========================
    FILTER
 ========================= */
+
+.support-data-warning {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #f4c77b;
+  border-radius: 10px;
+  background: #fff8e8;
+  color: #754b00;
+}
 
 .filter-card {
   display: flex;
@@ -1160,7 +1286,7 @@ export default {
 .search-box span {
   color: #94a3b8;
 
-  font-size: 18px;
+  font-size: var(--font-size-xl);
 }
 
 .search-box input {
@@ -1176,7 +1302,7 @@ export default {
 
   color: #334155;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .filter-card select {
@@ -1194,7 +1320,7 @@ export default {
 
   outline: none;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .filter-card select:focus {
@@ -1214,7 +1340,7 @@ export default {
 
   cursor: pointer;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .btn-reset:hover {
@@ -1258,8 +1384,8 @@ th {
 
   text-align: left;
 
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 
   letter-spacing: 0.4px;
 
@@ -1273,7 +1399,7 @@ td {
 
   color: #475569;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
   vertical-align: middle;
 }
@@ -1314,7 +1440,7 @@ tbody tr:hover {
 
   color: #315de5;
 
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .class-info strong {
@@ -1326,7 +1452,7 @@ tbody tr:hover {
 
   color: #334155;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1339,7 +1465,7 @@ tbody tr:hover {
 
   color: #9aa3b5;
 
-  font-size: 8px;
+  font-size: var(--font-size-xs);
 }
 
 .class-code {
@@ -1353,7 +1479,7 @@ tbody tr:hover {
 
   color: #475569;
 
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 
   white-space: nowrap;
 }
@@ -1386,8 +1512,8 @@ tbody tr:hover {
 
   color: #8055d9;
 
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .lecturer-info {
@@ -1403,7 +1529,7 @@ tbody tr:hover {
 
   color: #475569;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1420,7 +1546,7 @@ tbody tr:hover {
 
   color: #94a3b8;
 
-  font-size: 8px;
+  font-size: var(--font-size-xs);
 
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1448,8 +1574,8 @@ tbody tr:hover {
 
   color: #31966b;
 
-  font-size: 9px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 
   white-space: nowrap;
 }
@@ -1508,6 +1634,21 @@ tbody tr:hover {
   color: #315de5;
 }
 
+.btn-members { background: #e9f8f5; color: #16816d; }
+.members-modal { max-width: 980px; }
+.members-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.members-grid h3 { color: #334155; font-size: var(--font-size-sm); }
+.member-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 8px 0 14px; }
+.member-filters select,.member-filters input { box-sizing: border-box; min-width: 0; width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px; background: white; color: #334155; }
+.members-grid input { box-sizing: border-box; width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+.member-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #edf1f7; padding: 10px 0; color: #334155; font-size: var(--font-size-xs); }
+.member-row small { display: block; margin-top: 4px; color: #8791a3; }
+.member-row button { flex: 0 0 auto; border: 0; border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+.class-select-list { max-height: 150px; overflow: auto; padding: 8px; border: 1px solid #e2e8f0; border-radius: 8px; }
+.class-option { display: flex !important; align-items: center; gap: 8px; margin: 0 !important; padding: 6px 0; }
+.class-option input { width: auto; }
+.empty-classes { margin: 6px 0; color: #94a3b8; font-size: var(--font-size-xs); }
+
 .btn-edit:hover {
   background: #dfe7ff;
 }
@@ -1543,7 +1684,7 @@ tbody tr:hover {
 .pagination-info {
   color: #94a3b8;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 .pagination-info strong {
@@ -1573,7 +1714,7 @@ tbody tr:hover {
 
   cursor: pointer;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
   transition: 0.15s;
 }
@@ -1609,7 +1750,7 @@ tbody tr:hover {
 
   text-align: center;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .state-message.error {
@@ -1635,7 +1776,7 @@ tbody tr:hover {
 
   cursor: pointer;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 /* =========================
@@ -1645,13 +1786,17 @@ tbody tr:hover {
 .modal-overlay {
   position: fixed;
 
-  z-index: 9999;
+  z-index: 10050;
+
+  isolation: isolate;
 
   inset: 0;
 
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 
   padding: 20px;
 
@@ -1661,11 +1806,16 @@ tbody tr:hover {
   backdrop-filter: blur(2px);
 }
 
-.modal {
+.admin-crud-modal {
+  position: relative;
+  display: block;
   width: 100%;
   max-width: 520px;
 
   max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  min-height: 0;
+  flex: 0 1 auto;
 
   overflow-y: auto;
 
@@ -1680,7 +1830,7 @@ tbody tr:hover {
     rgba(15, 23, 42, 0.18);
 }
 
-.modal-header {
+.admin-crud-modal-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1690,20 +1840,20 @@ tbody tr:hover {
   margin-bottom: 22px;
 }
 
-.modal-header h2 {
+.admin-crud-modal-header h2 {
   margin: 0;
 
   color: #1e293b;
 
-  font-size: 18px;
+  font-size: var(--font-size-xl);
 }
 
-.modal-header p {
+.admin-crud-modal-header p {
   margin: 5px 0 0;
 
   color: #94a3b8;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .close-button {
@@ -1740,8 +1890,8 @@ tbody tr:hover {
 
   color: #475569;
 
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .form-group label b {
@@ -1769,7 +1919,7 @@ tbody tr:hover {
 
   font-family: inherit;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 
   transition: 0.15s;
 }
@@ -1806,14 +1956,14 @@ tbody tr:hover {
 
   color: #c43d4b;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 /* =========================
    MODAL FOOTER
 ========================= */
 
-.modal-footer {
+.admin-crud-modal-footer {
   display: flex;
   justify-content: flex-end;
 
@@ -1836,8 +1986,8 @@ tbody tr:hover {
 
   cursor: pointer;
 
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 
   transition: 0.2s;
 }
@@ -1918,8 +2068,10 @@ tbody tr:hover {
     flex-wrap: wrap;
   }
 
-  .modal {
+  .admin-crud-modal {
     padding: 18px;
   }
+  .members-grid { grid-template-columns: 1fr; }
+  .member-filters { grid-template-columns: 1fr; }
 }
 </style>

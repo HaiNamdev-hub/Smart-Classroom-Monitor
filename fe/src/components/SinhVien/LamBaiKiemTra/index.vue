@@ -105,7 +105,17 @@
     <div v-else-if="exam" class="exam-wrap">
       <div class="exam-workspace" :class="{ 'exam-workspace-preparing': !fullscreenActive }">
         <section class="exam-main">
-          <section v-if="!fullscreenActive" class="fullscreen-required" :class="{ 'fullscreen-return-prompt': officialExamActive }" role="alert">
+          <section v-if="isHybridExam && !deviceChoice" class="fullscreen-required device-choice-card" role="group" aria-labelledby="device-choice-title">
+            <h2 id="device-choice-title">Chọn thiết bị làm bài</h2>
+            <p>Bài thi Hybrid cho phép chọn một thiết bị trước khi bắt đầu. Lựa chọn sẽ được lưu và không thể đổi sau khi bắt đầu.</p>
+            <p v-if="error" role="alert">{{ error }}</p>
+            <div class="device-choice-actions">
+              <button type="button" class="btn primary" :disabled="savingDeviceChoice" @click="chooseExamDevice('LAPTOP')">{{ savingDeviceChoice ? 'Đang lưu...' : 'Laptop cá nhân — Bắt buộc bật camera và giám sát AI' }}</button>
+              <button type="button" class="btn pale" :disabled="savingDeviceChoice" @click="chooseExamDevice('LAB_PC')">PC phòng máy — Không bắt buộc camera</button>
+            </div>
+            <small>PC chỉ khả dụng khi Giảng viên đang giám sát trực tiếp phiên thi của lớp.</small>
+          </section>
+          <section v-else-if="!fullscreenActive" class="fullscreen-required" :class="{ 'fullscreen-return-prompt': officialExamActive }" role="alert">
             <h2>{{ officialExamActive ? 'Quay lại toàn màn hình để tiếp tục' : 'Vào toàn màn hình để bắt đầu làm bài' }}</h2>
             <p v-if="officialExamActive">Câu trả lời và thời gian được giữ nguyên. Bật lại toàn màn hình để tiếp tục thao tác.</p>
             <p v-else>Đây là bước chuẩn bị. Hệ thống chỉ ghi nhận rời tab sau khi bài thi bắt đầu.</p>
@@ -360,7 +370,7 @@ import { createWebRtcSessionBootstrap } from "../../../services/webrtc/sessionBo
 import { useExamProtection } from "../../../services/useExamProtection"
 import { examDraftBackup, fingerprintAnswers } from "../../../services/examDraftBackup"
 import { createDraftSaveQueue } from "../../../services/draftSaveQueue"
-import { cameraRequiredForExam } from "../../../services/examMode"
+import { cameraRequiredForExam, EXAM_MODE_HYBRID_PC_LAPTOP, DEVICE_MODE_LAPTOP } from "../../../services/examMode"
 
 import { shallowRef } from "vue"
 
@@ -487,8 +497,11 @@ const cameraEnabled = ref(false)
 const cameraReady = ref(false)
 const examPhase = ref('PRE_EXAM')
 const cameraRequiredSetting = ref(true)
+const deviceChoice = ref(null)
+const savingDeviceChoice = ref(false)
+const isHybridExam = computed(() => exam.value?.hinhThucKiemTra === EXAM_MODE_HYBRID_PC_LAPTOP)
 const requiresCamera = computed(() => exam.value
-  ? (exam.value.yeuCauCamera ?? cameraRequiredForExam(exam.value.hinhThucKiemTra))
+  ? (exam.value.yeuCauCamera ?? cameraRequiredForExam(exam.value, deviceChoice.value))
   : cameraRequiredSetting.value)
 const officialExamActive = computed(() => ['IN_PROGRESS', 'CAMERA_BLOCKED'].includes(examPhase.value))
 
@@ -781,6 +794,27 @@ function recordProtectionEvent(event) {
 function requestExamFullscreen() {
   if (examPhase.value === 'PRE_EXAM') examPhase.value = 'PREPARING'
   return protection.requestFullscreen(examRootRef.value)
+}
+
+async function chooseExamDevice(deviceMode) {
+  if (savingDeviceChoice.value || officialExamActive.value || !isHybridExam.value) return
+  savingDeviceChoice.value = true
+  error.value = ''
+  try {
+    const response = await api.put(endpoint('/chon-thiet-bi'), { deviceMode })
+    const result = response.data?.data || {}
+    deviceChoice.value = result.hinhThucThamGia
+    const cameraRequired = result.yeuCauCamera === true
+    cameraRequiredSetting.value = cameraRequired
+    cameraReady.value = !cameraRequired
+    cameraEnabled.value = cameraRequired && !locked.value && !submitted
+    exam.value = { ...exam.value, hinhThucThamGia: deviceChoice.value, yeuCauCamera: cameraRequired }
+    examPhase.value = 'PRE_EXAM'
+  } catch (err) {
+    error.value = getMessage(err)
+  } finally {
+    savingDeviceChoice.value = false
+  }
 }
 
 function handleCameraStarting() {
@@ -1465,6 +1499,7 @@ async function loadExam() {
     if (generation !== requestGeneration) return
 
     exam.value = data
+    deviceChoice.value = data.hinhThucThamGia || null
     cameraRequiredSetting.value = data.yeuCauCamera !== false
     if (data?.phienGiamSat?.id) {
       phienGiamSatId.value = data.phienGiamSat.id
@@ -1775,7 +1810,9 @@ onBeforeUnmount(() => {
   padding: 28px;
   background: #f5f7fb;
   color: #182033;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
 }
 
 .exam-page:fullscreen {
@@ -1808,7 +1845,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: #fffbeb;
   color: #92400e;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.6;
 }
 
@@ -1830,6 +1867,23 @@ onBeforeUnmount(() => {
   background: #eff6ff;
   color: #1e3a8a;
   text-align: center;
+}
+
+.device-choice-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: min(100%, 760px);
+}
+
+.device-choice-actions .btn {
+  min-height: 64px;
+  white-space: normal;
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .device-choice-actions { grid-template-columns: 1fr; }
 }
 
 .exam-preparing {
@@ -1859,7 +1913,7 @@ onBeforeUnmount(() => {
 
 .fullscreen-required small {
   color: #475569;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .fullscreen-return-prompt {
@@ -1872,8 +1926,8 @@ onBeforeUnmount(() => {
 .camera-presence-pill {
   padding: 7px 12px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .camera-presence-pill.camera-online {
@@ -1954,7 +2008,7 @@ onBeforeUnmount(() => {
 
 .sidebar-heading span {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .monitor-sync-notice,
@@ -1970,7 +2024,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: #fffbeb;
   color: #854d0e;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.5;
 }
 
@@ -1982,14 +2036,14 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   color: #1d4ed8;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
 .monitor-box summary {
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
 }
 
 .monitor-box[open] summary {
@@ -2018,21 +2072,21 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1px;
 }
 
 .exam-header h1 {
   margin: 9px 0;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-bold);
 }
 
 .exam-header p {
   margin: 0;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
@@ -2044,7 +2098,7 @@ onBeforeUnmount(() => {
 
 .save-pill {
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   white-space: nowrap;
 }
 
@@ -2055,8 +2109,8 @@ onBeforeUnmount(() => {
   padding: 5px 8px;
   background: #fff;
   color: #1d4ed8;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -2071,7 +2125,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: #fffbeb;
   color: #854d0e;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .local-draft-notice .local-draft-dismiss {
@@ -2107,14 +2161,14 @@ onBeforeUnmount(() => {
 
 .monitor-banner strong {
   color: #1d4ed8;
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .monitor-banner p {
   max-width: 850px;
   margin: 8px 0 0;
   color: #475569;
-  font-size: 12px;
+  font-size: var(--font-size-md);
   line-height: 1.8;
 }
 
@@ -2123,8 +2177,8 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: #dbeafe;
   color: #1d4ed8;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -2158,8 +2212,8 @@ onBeforeUnmount(() => {
 
 .overview small {
   color: #94a3b8;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .overview strong {
@@ -2185,8 +2239,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
   color: #64748b;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
 }
 
 .point {
@@ -2194,14 +2248,14 @@ onBeforeUnmount(() => {
   border-radius: 20px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .question-card h2 {
   margin: 30px 0;
-  font-size: 21px;
-  font-weight: 800;
-  line-height: 1.7;
+  font-size: 17px;
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-relaxed);
 }
 
 /* ANSWERS */
@@ -2218,6 +2272,7 @@ onBeforeUnmount(() => {
   border: 2px solid #e2e8f0;
   border-radius: 12px;
   cursor: pointer;
+  font-size: var(--font-size-lg);
   line-height: 1.6;
   transition: 0.18s;
 }
@@ -2243,7 +2298,7 @@ onBeforeUnmount(() => {
   height: 35px;
   border-radius: 9px;
   background: #f1f5f9;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .question-card textarea {
@@ -2256,7 +2311,8 @@ onBeforeUnmount(() => {
   background: #fff;
   color: #172033;
   font: inherit;
-  line-height: 1.8;
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
 }
 
 .question-card textarea:focus {
@@ -2281,8 +2337,8 @@ onBeforeUnmount(() => {
   padding: 12px 16px;
   border: none;
   border-radius: 10px;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -2308,12 +2364,12 @@ onBeforeUnmount(() => {
 /* SIDEBAR */
 .sidebar h3 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 .muted {
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
@@ -2330,7 +2386,7 @@ onBeforeUnmount(() => {
   border-radius: 9px;
   background: #fff;
   color: #334155;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -2356,7 +2412,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   margin-bottom: 11px;
   color: #475569;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .progress-track {
@@ -2381,12 +2437,12 @@ onBeforeUnmount(() => {
 
 .monitor-box>strong {
   color: #1d4ed8;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .monitor-box p {
   color: #475569;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.8;
 }
 
@@ -2404,13 +2460,13 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   background: #fff;
   color: #64748b;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .violation-item.violated {
   background: #fff7ed;
   color: #c2410c;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .submit-button {
@@ -2432,7 +2488,7 @@ onBeforeUnmount(() => {
   margin-bottom: 20px;
   padding: 15px;
   border-radius: 11px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .error-notice {
@@ -2445,7 +2501,7 @@ onBeforeUnmount(() => {
   border: none;
   background: transparent;
   color: inherit;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -2468,7 +2524,7 @@ onBeforeUnmount(() => {
   max-width: 520px;
   margin: 0;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.8;
 }
 
@@ -2496,7 +2552,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: #fef2f2;
   color: #b91c1c;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .spinner {
@@ -2541,7 +2597,7 @@ onBeforeUnmount(() => {
 
 .modal p {
   color: #64748b;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.8;
 }
 
@@ -2567,7 +2623,7 @@ onBeforeUnmount(() => {
   background: #fef3c7;
   color: #b45309;
   font-size: 30px;
-  font-weight: 900;
+  font-weight: var(--font-weight-bold);
 }
 
 .full-width {
@@ -2682,12 +2738,12 @@ onBeforeUnmount(() => {
 .exam-modal-content h2 {
   margin: 14px 0;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .exam-modal-content p {
   margin: 12px 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.8;
 }
 
@@ -2707,8 +2763,8 @@ onBeforeUnmount(() => {
   padding: 12px 16px;
   border: none;
   border-radius: 10px;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -2816,7 +2872,7 @@ onBeforeUnmount(() => {
   }
 
   .question-card h2 {
-    font-size: 18px;
+    font-size: var(--font-size-xl);
   }
 
   .modal-actions {
@@ -2856,11 +2912,11 @@ onBeforeUnmount(() => {
 
 .camera-warning-counter small {
   color: #9a3412;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .camera-warning-counter>strong {
-  font-size: 20px;
+  font-size: var(--font-size-2xl);
   white-space: nowrap;
 }
 
@@ -2899,12 +2955,12 @@ onBeforeUnmount(() => {
 }
 
 .phone-warning-counter small {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: #9f1239;
 }
 
 .phone-warning-counter>strong {
-  font-size: 20px;
+  font-size: var(--font-size-2xl);
   white-space: nowrap;
 }
 
@@ -2925,8 +2981,8 @@ onBeforeUnmount(() => {
 .webrtc-live-indicator {
   background: rgba(15, 23, 42, 0.9);
   color: #10b981;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   padding: 6px 10px;
   display: flex;
   align-items: center;

@@ -259,7 +259,7 @@ class SinhVienKiemTraController extends Controller
             ->where('loai_canh_bao', '!=', 'phat_hien_dien_thoai')
             ->count();
 
-        $cameraRequired = ExamMode::requiresCamera($baiTapId);
+        $cameraRequired = ExamMode::requiresCamera($baiTapId, $sinhVienId);
         $reason = ($cameraRequired && $phoneCount >= 3)
             ? 'dien_thoai'
             : ($cameraRequired && $otherCameraCount >= 5
@@ -453,7 +453,8 @@ class SinhVienKiemTraController extends Controller
                 'tieuDe' => $assignment->tieu_de,
                 'moTa' => $assignment->mo_ta,
                 'hinhThucKiemTra' => ExamMode::forAssignment($baiTapId),
-                'yeuCauCamera' => ExamMode::requiresCamera($baiTapId),
+                'hinhThucThamGia' => ExamMode::deviceChoice($baiTapId, $studentId),
+                'yeuCauCamera' => ExamMode::requiresCamera($baiTapId, $studentId),
 
                 'deadline' =>
                 $deadline->toIso8601String(),
@@ -493,25 +494,81 @@ class SinhVienKiemTraController extends Controller
         ]);
     }
 
+    /** Persist a Hybrid device choice before the attempt starts. */
+    public function chooseDevice(Request $request, int $baiTapId): JsonResponse
+    {
+        $data = $request->validate([
+            'deviceMode' => ['required', 'string', \Illuminate\Validation\Rule::in([
+                ExamMode::DEVICE_LAPTOP, ExamMode::DEVICE_LAB_PC,
+            ])],
+        ]);
+        abort_unless(Schema::hasTable('bai_kiem_tra_lua_chon_thiet_bi'), 503, 'Cấu hình thiết bị chưa được kích hoạt trên máy chủ.');
+        $studentId = $this->studentId($request);
+
+        $choice = DB::transaction(function () use ($baiTapId, $studentId, $data) {
+            DB::table('bai_tap')->where('id', $baiTapId)->lockForUpdate()->first();
+            $assignment = $this->assignment($baiTapId, $studentId);
+            abort_unless(ExamMode::forAssignment($baiTapId) === ExamMode::HYBRID_PC_LAPTOP, 409, 'Bài kiểm tra này không hỗ trợ chọn thiết bị.');
+            $this->ensureStarted($assignment);
+            abort_if($this->alreadySubmitted($baiTapId, $studentId), 409, 'Bài kiểm tra đã được nộp.');
+            abort_if(DB::table('bai_kiem_tra_luot_lam')->where('bai_tap_id', $baiTapId)->where('sinh_vien_id', $studentId)->exists(), 409, 'Không thể đổi thiết bị sau khi đã bắt đầu làm bài.');
+
+            if ($data['deviceMode'] === ExamMode::DEVICE_LAB_PC) {
+                $sessionExists = DB::table('phien_giam_sat')->where('trang_thai', 'dang_dien_ra')
+                    ->where('lop_hoc_id', $assignment->lop_hoc_id)
+                    ->where(function ($query) use ($baiTapId) {
+                        $query->where('bai_tap_id', $baiTapId)->orWhereNull('bai_tap_id');
+                    })->exists();
+                abort_unless($sessionExists, 403, 'Chỉ được chọn PC phòng máy khi Giảng viên đang giám sát lớp thi.');
+            }
+
+            $now = $this->nowVN();
+            DB::table('bai_kiem_tra_lua_chon_thiet_bi')->updateOrInsert(
+                ['bai_tap_id' => $baiTapId, 'sinh_vien_id' => $studentId],
+                ['loai_thiet_bi' => $data['deviceMode'], 'updated_at' => $now, 'created_at' => $now]
+            );
+            return $data['deviceMode'];
+        }, 3);
+
+        return response()->json(['status' => true, 'data' => [
+            'hinhThucThamGia' => $choice,
+            'yeuCauCamera' => $choice === ExamMode::DEVICE_LAPTOP,
+        ]]);
+    }
+
     /** Mark the moment the student has entered fullscreen and camera preparation is complete. */
     public function startExam(Request $request, int $baiTapId): JsonResponse
     {
-        $validationRules = [
-            'fullscreen' => ['required', 'accepted'],
-        ];
-        if (ExamMode::requiresCamera($baiTapId)) {
-            $validationRules['cameraReady'] = ['required', 'accepted'];
-        }
-        $request->validate($validationRules);
         $studentId = $this->studentId($request);
-
-        $cameraReady = $request->boolean('cameraReady');
-
-        return DB::transaction(function () use ($baiTapId, $studentId, $cameraReady) {
+        $mode = ExamMode::forAssignment($baiTapId);
+        $choice = $mode === ExamMode::HYBRID_PC_LAPTOP
+            ? ExamMode::deviceChoice($baiTapId, $studentId)
+            : null;
+        $cameraRequired = $mode === ExamMode::HYBRID_PC_LAPTOP
+            ? $choice === ExamMode::DEVICE_LAPTOP
+            : ExamMode::requiresCamera($baiTapId);
+        $rules = ['fullscreen' => ['required', 'accepted']];
+        if ($cameraRequired) $rules['cameraReady'] = ['required', 'accepted'];
+        $request->validate($rules);
+        return DB::transaction(function () use ($baiTapId, $studentId, $request) {
             // Keep this short, rare lock for the absent-attempt creation race.
             DB::table('bai_tap')->where('id', $baiTapId)->lockForUpdate()->first();
             $assignment = $this->assignment($baiTapId, $studentId);
-            abort_unless(!ExamMode::requiresCamera($baiTapId) || $cameraReady, 422, 'Hình thức thi yêu cầu camera hoạt động trước khi bắt đầu.');
+            $mode = ExamMode::forAssignment($baiTapId);
+            $deviceChoice = $mode === ExamMode::HYBRID_PC_LAPTOP
+                ? ExamMode::deviceChoice($baiTapId, $studentId)
+                : null;
+            abort_unless($mode !== ExamMode::HYBRID_PC_LAPTOP || $deviceChoice !== null, 422, 'Hãy chọn Laptop hoặc PC phòng máy trước khi bắt đầu.');
+            $cameraRequired = $mode === ExamMode::HYBRID_PC_LAPTOP
+                ? $deviceChoice === ExamMode::DEVICE_LAPTOP
+                : ExamMode::requiresCamera($baiTapId);
+            if ($mode === ExamMode::HYBRID_PC_LAPTOP && $deviceChoice === ExamMode::DEVICE_LAB_PC) {
+                abort_unless(DB::table('phien_giam_sat')->where('trang_thai', 'dang_dien_ra')
+                    ->where('lop_hoc_id', $assignment->lop_hoc_id)->where(function ($query) use ($baiTapId) {
+                        $query->where('bai_tap_id', $baiTapId)->orWhereNull('bai_tap_id');
+                    })->exists(), 403, 'Lựa chọn PC phòng máy cần phiên giám sát đang diễn ra.');
+            }
+            abort_unless(!$cameraRequired || $request->boolean('cameraReady'), 422, 'Hình thức thi yêu cầu camera hoạt động trước khi bắt đầu.');
             $this->ensureStarted($assignment);
             $this->assertExamNotLocked($baiTapId, $studentId);
 
@@ -569,7 +626,8 @@ class SinhVienKiemTraController extends Controller
                 'data' => [
                     'trangThaiLamBai' => 'IN_PROGRESS',
                     'hinhThucKiemTra' => ExamMode::forAssignment($baiTapId),
-                    'yeuCauCamera' => ExamMode::requiresCamera($baiTapId),
+                    'hinhThucThamGia' => $deviceChoice,
+                    'yeuCauCamera' => $cameraRequired,
                     'batDauLuc' => $startedAt->toIso8601String(),
                     'duplicate' => $duplicate,
                     // The client adopts this server-persisted order without reloading
@@ -1294,7 +1352,8 @@ class SinhVienKiemTraController extends Controller
         ] : null;
         $state['sinhVienId'] = $sinhVienId;
         $state['hinhThucKiemTra'] = ExamMode::forAssignment($baiTapId);
-        $state['yeuCauCamera'] = ExamMode::requiresCamera($baiTapId);
+        $state['hinhThucThamGia'] = ExamMode::deviceChoice($baiTapId, $sinhVienId);
+        $state['yeuCauCamera'] = ExamMode::requiresCamera($baiTapId, $sinhVienId);
         $state['trangThaiLamBai'] = $state['daNop']
             ? 'SUBMITTED'
             : (DB::table('bai_kiem_tra_luot_lam')

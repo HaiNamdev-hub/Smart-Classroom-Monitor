@@ -1160,7 +1160,7 @@ onBeforeUnmount(() => {
   padding: 28px;
   background: #f5f7fb;
   color: #172033;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-family-base);
 }
 
 /* HEADER */
@@ -1174,22 +1174,22 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1px;
 }
 
 .heading h1 {
   margin: 8px 0;
   color: #172033;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-bold);
 }
 
 .heading p {
   margin: 0;
   color: #64748b;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.7;
 }
 
@@ -1208,8 +1208,8 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 11px 16px;
   border-radius: 10px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -1250,7 +1250,7 @@ button:disabled {
 }
 
 .plus {
-  font-size: 18px;
+  font-size: var(--font-size-xl);
   line-height: 1;
 }
 
@@ -1286,8 +1286,8 @@ button:disabled {
   width: 47px;
   height: 47px;
   border-radius: 12px;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .stat-info {
@@ -1299,18 +1299,18 @@ button:disabled {
 
 .stat-info span {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .stat-info strong {
   color: #172033;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .stat-info small {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .blue {
@@ -1353,13 +1353,13 @@ button:disabled {
 .panel-heading h2 {
   margin: 0 0 6px;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .panel-heading p {
   margin: 0;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .count-tag {
@@ -1367,8 +1367,8 @@ button:disabled {
   border-radius: 999px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 /* FILTERS */
@@ -1397,7 +1397,7 @@ button:disabled {
 
 .search-icon {
   color: #94a3b8;
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
 }
 
 .search-box input {
@@ -1407,7 +1407,7 @@ button:disabled {
   outline: none;
   background: transparent;
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .filter-select {
@@ -1418,7 +1418,7 @@ button:disabled {
   border-radius: 10px;
   background: #fff;
   color: #334155;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   outline: none;
 }
 
@@ -1462,8 +1462,8 @@ button:disabled {
   border-radius: 12px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .status-badge {
@@ -1472,8 +1472,8 @@ button:disabled {
   gap: 7px;
   padding: 7px 10px;
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -1511,16 +1511,16 @@ button:disabled {
 
 .session-code {
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.5px;
 }
 
 .session-info h3 {
   margin: 9px 0;
   color: #172033;
-  font-size: 16px;
-  font-weight: 800;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -1528,7 +1528,7 @@ button:disabled {
 .session-info p {
   margin: 0;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.6;
 }
 
@@ -1549,7 +1549,7 @@ button:disabled {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .detail-row span {
@@ -1559,7 +1559,7 @@ button:disabled {
 .detail-row strong {
   color: #334155;
   text-align: right;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .card-actions {
@@ -1579,8 +1579,8 @@ button:disabled {
   border-radius: 9px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1594,8 +1594,8 @@ button:disabled {
   border-radius: 10px;
   background: #dcfce7;
   color: #166534;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 .start-btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -1607,8 +1607,8 @@ button:disabled {
   border-radius: 9px;
   background: #fff;
   color: #dc2626;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1625,14 +1625,14 @@ button:disabled {
   margin: 0 22px 20px;
   padding: 15px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .notice button {
   border: none;
   background: transparent;
   color: inherit;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1665,13 +1665,13 @@ button:disabled {
 }
 
 .empty-state strong {
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .empty-state p {
   max-width: 420px;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
@@ -1692,7 +1692,7 @@ button:disabled {
   padding: 17px 22px;
   border-top: 1px solid #e5e7eb;
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 /* INFO */
@@ -1716,14 +1716,14 @@ button:disabled {
   border-radius: 50%;
   background: #2563eb;
   color: #fff;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .info-note p {
   margin: 2px 0 0;
   color: #475569;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
@@ -1761,13 +1761,13 @@ button:disabled {
 .modal-header h2 {
   margin: 8px 0;
   font-size: 21px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .modal-header p {
   margin: 0;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .close-btn {
@@ -1792,8 +1792,8 @@ button:disabled {
 .form-field label {
   display: block;
   margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .form-field input,
@@ -1806,7 +1806,7 @@ button:disabled {
   background: #fff;
   color: #172033;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   outline: none;
 }
 
@@ -1819,7 +1819,7 @@ button:disabled {
   display: block;
   margin-top: 8px;
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   line-height: 1.6;
 }
 
@@ -1831,7 +1831,7 @@ button:disabled {
   border: none;
   background: transparent;
   color: #2563eb;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1840,7 +1840,7 @@ button:disabled {
   border-radius: 10px;
   background: #fef2f2;
   color: #b91c1c;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .modal-footer {
@@ -1873,19 +1873,19 @@ button:disabled {
   background: #fef2f2;
   color: #dc2626;
   font-size: 25px;
-  font-weight: 900;
+  font-weight: var(--font-weight-bold);
 }
 
 .confirm-modal h2 {
   margin: 0 0 12px;
   font-size: 19px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .confirm-modal p {
   margin: 0;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.8;
 }
 
@@ -1985,7 +1985,7 @@ button:disabled {
   }
 }
 
-.exam-title { margin-top: 10px !important; color: #2563eb !important; font-weight: 700; }
+.exam-title { margin-top: 10px !important; color: #2563eb !important; font-weight: var(--font-weight-bold); }
 /* RESPONSIVE */
 @media (max-width: 1250px) {
   .stats-grid {

@@ -12,6 +12,16 @@
 
         <div class="camera-frame">
             <video ref="videoRef" autoplay muted playsinline></video>
+            <div v-if="debugEnabled" class="debug-box-layer" aria-hidden="true">
+                <span v-for="(box, index) in debugDetections" :key="index" class="debug-box" :style="box.style"></span>
+            </div>
+            <div v-if="debugEnabled" class="debug-panel">
+                AI test · {{ debugStatus }}<br>
+                Inference: {{ debugDetectionMs.toFixed(1) }} ms (avg {{ debugInferenceEmaMs.toFixed(1) }} ms)<br>
+                Cadence: {{ debugActualCadenceMs.toFixed(0) }}/{{ debugCadenceMs.toFixed(0) }} ms actual/target · late: {{ debugLoopLagMs.toFixed(1) }} ms<br>
+                Detector duty proxy: {{ debugDutyPercent.toFixed(0) }}% · Frame: {{ debugFrameTime.toFixed(3) }} s<br>
+                {{ debugDetections.map(box => `${box.label} ${box.score.toFixed(2)}`).join(' · ') || 'Không có detection' }}
+            </div>
             <div v-if="!active" class="camera-placeholder">Camera chưa hoạt động</div>
             <span v-if="active" class="face-count">👤 {{ faceCount }} khuôn mặt</span>
             <span v-if="active && phoneDetected" class="phone-label">📱 Có điện thoại</span>
@@ -39,7 +49,7 @@
         </div>
         <small>
             Camera chỉ bật khi bạn cấp quyền. Không có khuôn mặt liên tục: cảnh báo mỗi 5 giây;
-            điện thoại xuất hiện liên tục 3 giây: cảnh báo một lần mỗi đợt.
+            điện thoại được xác nhận qua nhiều khung hình: cảnh báo một lần mỗi đợt.
             AI có thể nhận nhầm, cần được giảng viên xem xét.
         </small>
     </section>
@@ -48,6 +58,12 @@
 <script setup>
 import { ref, onBeforeUnmount } from 'vue'
 import { FaceDetector, ObjectDetector, FilesetResolver } from '@mediapipe/tasks-vision'
+import {
+    calculatePhoneDetectionSchedule,
+    createPhoneDetectionConfirmation,
+    isNewVideoFrame,
+    isSameVideoFrame,
+} from '../../../services/phoneDetectionConfirmation'
 
 const emit = defineEmits([
   "warning",
@@ -67,6 +83,18 @@ const faceCount = ref(0)
 const phoneDetected = ref(false)
 const warning = ref('')
 const error = ref('')
+const debugEnabled = import.meta.env.DEV && typeof window !== 'undefined'
+    && ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    && new URLSearchParams(window.location.search).get('aiDebug') === '1'
+const debugDetections = ref([])
+const debugStatus = ref('chưa chạy')
+const debugDetectionMs = ref(0)
+const debugInferenceEmaMs = ref(0)
+const debugCadenceMs = ref(200)
+const debugActualCadenceMs = ref(0)
+const debugLoopLagMs = ref(0)
+const debugDutyPercent = ref(0)
+const debugFrameTime = ref(0)
 
 const FACE_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite'
 const OBJECT_MODEL_URL = 'https://storage.googleapis.com/mediapipe-tasks/object_detector/efficientdet_lite0_uint8.tflite'
@@ -75,50 +103,78 @@ const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm'
 const CHECK_INTERVAL_MS = 500
 const NO_FACE_WARNING_MS = 5000
 const MANY_FACES_WARNING_MS = 3000
-// Cảnh báo ngay khi AI phát hiện điện thoại
-const PHONE_WARNING_MS = 0
+// Confidence remains at the model's existing 0.5 threshold; temporal confirmation
+// prevents one noisy frame from becoming a persisted violation.
 
-// Kiểm tra điện thoại mỗi 300ms
-const PHONE_DETECT_INTERVAL_MS = 300
+// Phone inference is scheduled independently of the unchanged 500ms face loop.
+const PHONE_DETECT_INTERVAL_MS = 200
+const PHONE_DETECT_RETRY_MS = 50
 const PHONE_RESET_MS = 2000
+const phoneConfirmation = createPhoneDetectionConfirmation({
+    requiredHits: 2,
+    historySize: 3,
+    windowMs: 600,
+    minimumSpanMs: 1,
+    maximumGapMs: 600,
+    resetAfterMs: PHONE_RESET_MS,
+})
 
 let faceDetector = null
 let objectDetector = null
 let stream = null
 let streamAnnounced = false
 let timer = null
+let phoneTimer = null
 let generation = 0
 let destroyed = false
 let busy = false
 let previousVideoTime = -1
-let lastPhoneDetectAt = -Infinity
+let previousPhoneVideoTime = -1
+let phoneInferenceEmaMs = 0
+let phoneTargetIntervalMs = PHONE_DETECT_INTERVAL_MS
+let previousPhoneDetectionAt = null
+let phoneActualCadenceMs = 0
+let phoneScheduleExpectedAt = null
+let phoneLoopLagMs = 0
+let phoneDetectionFailed = false
 
 let absenceSince = null
 let absenceWarnings = 0
 let multipleSince = null
 let multipleWarningSent = false
-let phoneSince = null
 let phoneWarningSent = false
 let phoneMissingSince = null
 let mostRecentWarning = ''
+let lastPhoneConfirmationAt = null
+let lastEvidenceFrameCapturedAt = null
 const evidenceCapturedFor = new Set()
 
 function emitWarning(type, message) {
     mostRecentWarning = message
     warning.value = message
+    const evidence = type === 'camera_ngat' || evidenceCapturedFor.has(type)
+        ? null
+        : captureEvidenceForEpisode(type)
+    if (debugEnabled && type === 'phat_hien_dien_thoai') {
+        console.debug('[AI test] phone warning timing', {
+            firstPositiveToFrameCaptureMs: lastPhoneConfirmationAt === null || lastEvidenceFrameCapturedAt === null
+                ? null
+                : Math.max(0, lastEvidenceFrameCapturedAt - lastPhoneConfirmationAt),
+            frameEncodePending: true,
+        })
+    }
     emit('warning', {
         type,
         message,
         at: new Date().toISOString(),
         timestamp: new Date().toISOString(),
-        evidence: type === 'camera_ngat' || evidenceCapturedFor.has(type)
-            ? null
-            : captureEvidenceForEpisode(type),
+        evidence,
     })
 }
 
 function captureEvidenceForEpisode(type) {
     evidenceCapturedFor.add(type)
+    lastEvidenceFrameCapturedAt = null
     return captureEvidenceFrame()
 }
 
@@ -138,6 +194,7 @@ function captureEvidenceFrame() {
     try {
         // Draw synchronously at warning time so the encoded image matches the AI-confirmed frame.
         context.drawImage(video, 0, 0, canvas.width, canvas.height)
+        lastEvidenceFrameCapturedAt = performance.now()
     } catch {
         return Promise.resolve(null)
     }
@@ -200,22 +257,15 @@ function processFaces(count, now) {
 }
 
 
-function processPhone(hasPhone, now) {
+function processPhone(hasPhone, now, episodeEnded = false) {
     phoneDetected.value = hasPhone
 
     if (hasPhone) {
         // Điện thoại đã xuất hiện trở lại
         phoneMissingSince = null
 
-        if (phoneSince === null) {
-            phoneSince = now
-        }
-
-        // Cảnh báo ngay khi nhận diện được
-        if (
-            !phoneWarningSent &&
-            now - phoneSince >= PHONE_WARNING_MS
-        ) {
+        // This function receives a temporally confirmed state, not a raw frame.
+        if (!phoneWarningSent) {
             phoneWarningSent = true
 
             emitWarning(
@@ -228,18 +278,17 @@ function processPhone(hasPhone, now) {
             )
         }
     } else {
-        phoneSince = null
-
         if (phoneMissingSince === null) {
             phoneMissingSince = now
         }
 
-        // Không thấy điện thoại liên tục 2 giây
-        // thì mới cho phép cảnh báo lần tiếp theo
+        // The confirmation service reports the episode end after a sustained
+        // absence. Keep this fallback timer in sync for detector-idle periods.
         if (
-            now - phoneMissingSince >= PHONE_RESET_MS
+            episodeEnded || now - phoneMissingSince >= PHONE_RESET_MS
         ) {
             phoneWarningSent = false
+            lastPhoneConfirmationAt = null
         }
     }
 
@@ -263,24 +312,118 @@ function checkCamera() {
         const now = performance.now()
         const faces = faceDetector.detectForVideo(video, now)
         processFaces(faces.detections?.length ?? 0, now)
-
-        if (now - lastPhoneDetectAt >= PHONE_DETECT_INTERVAL_MS) {
-            lastPhoneDetectAt = now
-            const objects = objectDetector.detectForVideo(video, now)
-            const hasPhone = (objects.detections || []).some(detection =>
-                (detection.categories || []).some(category =>
-                    (category.categoryName === 'cell phone' || category.categoryName === 'mobile phone') &&
-                    (category.score ?? 0) >= 0.5
-                )
-            )
-            processPhone(hasPhone, now)
-        }
     } catch (err) {
         console.error('Lỗi phân tích hình ảnh:', err)
         error.value = 'Không thể phân tích camera. Vui lòng bật lại camera.'
         disconnectCamera()
     } finally {
         busy = false
+    }
+}
+
+function schedulePhoneDetection(delayMs, expectedGeneration = generation) {
+    if (phoneTimer !== null) window.clearTimeout(phoneTimer)
+    const delay = Math.max(0, delayMs)
+    phoneScheduleExpectedAt = performance.now() + delay
+    phoneTimer = window.setTimeout(() => {
+        phoneTimer = null
+        const startedAt = performance.now()
+        phoneLoopLagMs = Math.max(0, startedAt - phoneScheduleExpectedAt)
+        if (debugEnabled) debugLoopLagMs.value = phoneLoopLagMs
+        checkPhone(expectedGeneration)
+    }, delay)
+}
+
+function checkPhone(expectedGeneration) {
+    if (expectedGeneration !== generation || !active.value || destroyed || !objectDetector || phoneDetectionFailed) return
+    if (busy) {
+        schedulePhoneDetection(PHONE_DETECT_RETRY_MS, expectedGeneration)
+        return
+    }
+
+    const video = videoRef.value
+    if (!stream?.getVideoTracks().some(track => track.readyState === 'live')) {
+        disconnectCamera()
+        return
+    }
+    if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) {
+        schedulePhoneDetection(PHONE_DETECT_RETRY_MS, expectedGeneration)
+        return
+    }
+
+    const frameTime = video.currentTime
+    if (!isNewVideoFrame(frameTime, previousPhoneVideoTime)) {
+        // Do not count a repeated source frame as another independent vote.
+        schedulePhoneDetection(PHONE_DETECT_RETRY_MS, expectedGeneration)
+        return
+    }
+
+    busy = true
+    previousPhoneVideoTime = frameTime
+    const detectionAt = performance.now()
+    if (previousPhoneDetectionAt !== null) phoneActualCadenceMs = detectionAt - previousPhoneDetectionAt
+    previousPhoneDetectionAt = detectionAt
+    let inferenceMs = 0
+    let schedule = null
+    try {
+        const objects = objectDetector.detectForVideo(video, detectionAt)
+        const completedAt = performance.now()
+        inferenceMs = Math.max(0, completedAt - detectionAt)
+        phoneInferenceEmaMs = phoneInferenceEmaMs === 0
+            ? inferenceMs
+            : phoneInferenceEmaMs * 0.75 + inferenceMs * 0.25
+        schedule = calculatePhoneDetectionSchedule(Math.max(phoneInferenceEmaMs, inferenceMs))
+        phoneTargetIntervalMs = schedule.targetIntervalMs
+        // Cadence is measured from detection start to next start: inference
+        // itself consumes part of the interval, so wait only for the remainder.
+        schedule.delayAfterInferenceMs = Math.max(0, schedule.effectiveIntervalMs - inferenceMs)
+
+        const sameFrame = isSameVideoFrame(frameTime, video.currentTime)
+        const detections = (objects.detections || []).map(detection => {
+            const category = (detection.categories || []).find(item =>
+                ['cell phone', 'mobile phone'].includes(String(item.categoryName || '').toLowerCase())
+            )
+            const box = detection.boundingBox
+            return category && box ? {
+                label: category.categoryName,
+                score: category.score ?? 0,
+                style: {
+                    left: `${(box.originX / video.videoWidth) * 100}%`,
+                    top: `${(box.originY / video.videoHeight) * 100}%`,
+                    width: `${(box.width / video.videoWidth) * 100}%`,
+                    height: `${(box.height / video.videoHeight) * 100}%`,
+                },
+            } : null
+        }).filter(Boolean)
+        const hasPhone = detections.some(detection => detection.score >= 0.5)
+
+        if (debugEnabled) {
+            debugDetections.value = detections
+            debugDetectionMs.value = inferenceMs
+            debugInferenceEmaMs.value = phoneInferenceEmaMs
+            debugCadenceMs.value = phoneTargetIntervalMs
+            debugActualCadenceMs.value = phoneActualCadenceMs
+            debugDutyPercent.value = (inferenceMs / Math.max(1, phoneActualCadenceMs || phoneTargetIntervalMs)) * 100
+            debugFrameTime.value = frameTime
+            debugStatus.value = sameFrame
+                ? (schedule.exceedsTargetWindow ? 'frame mới · vượt mục tiêu 600ms' : 'frame mới')
+                : 'bỏ kết quả frame cũ'
+        }
+
+        // Only fresh source frames can vote; confidence threshold remains 0.5.
+        if (sameFrame) {
+            const confirmation = phoneConfirmation.observe(hasPhone, detectionAt)
+            if (confirmation.newlyConfirmed) lastPhoneConfirmationAt = confirmation.firstPositiveAt
+            processPhone(confirmation.confirmed, completedAt, confirmation.episodeEnded)
+        }
+    } catch (err) {
+        phoneDetectionFailed = true
+        console.error('Lỗi phát hiện điện thoại:', err)
+        error.value = 'Không thể phân tích điện thoại trong camera.'
+    } finally {
+        busy = false
+        schedule ||= calculatePhoneDetectionSchedule(inferenceMs || phoneInferenceEmaMs)
+        if (!phoneDetectionFailed) schedulePhoneDetection(schedule.delayAfterInferenceMs, expectedGeneration)
     }
 }
 
@@ -409,6 +552,8 @@ async function startCamera() {
         )
 
         checkCamera()
+        phoneDetectionFailed = false
+        schedulePhoneDetection(0, current)
 
     } catch (err) {
         console.error('Không thể bật camera:', err)
@@ -437,15 +582,32 @@ function resetDetection() {
     faceCount.value = 0
     phoneDetected.value = false
     previousVideoTime = -1
-    lastPhoneDetectAt = -Infinity
+    previousPhoneVideoTime = -1
+    phoneInferenceEmaMs = 0
+    phoneTargetIntervalMs = PHONE_DETECT_INTERVAL_MS
+    previousPhoneDetectionAt = null
+    phoneActualCadenceMs = 0
+    phoneLoopLagMs = 0
     absenceSince = null
     absenceWarnings = 0
     multipleSince = null
     multipleWarningSent = false
-    phoneSince = null
     phoneWarningSent = false
     phoneMissingSince = null
     mostRecentWarning = ''
+    lastPhoneConfirmationAt = null
+    lastEvidenceFrameCapturedAt = null
+    phoneConfirmation.reset()
+    phoneDetectionFailed = false
+    debugDetections.value = []
+    debugStatus.value = 'chưa chạy'
+    debugDetectionMs.value = 0
+    debugInferenceEmaMs.value = 0
+    debugCadenceMs.value = PHONE_DETECT_INTERVAL_MS
+    debugActualCadenceMs.value = 0
+    debugLoopLagMs.value = 0
+    debugDutyPercent.value = 0
+    debugFrameTime.value = 0
 }
 
 function disconnectCamera() {
@@ -469,6 +631,8 @@ function stopCamera(keepMessage = false) {
         window.clearInterval(timer)
     }
     timer = null
+    if (phoneTimer !== null) window.clearTimeout(phoneTimer)
+    phoneTimer = null
 
     // 3. Cập nhật trạng thái camera
     const wasActive = active.value
@@ -535,7 +699,7 @@ onBeforeUnmount(() => {
     border-radius: 16px;
     padding: 13px;
     width: 100%;
-    font-family: Inter, system-ui, sans-serif;
+    font-family: var(--font-family-base);
     box-sizing: border-box
 }
 
@@ -548,13 +712,13 @@ onBeforeUnmount(() => {
 }
 
 .monitor-head strong {
-    font-size: 13px
+    font-size: var(--font-size-sm)
 }
 
 .monitor-head p,
 small {
     color: #a3aab7;
-    font-size: 10px;
+    font-size: var(--font-size-xs);
     line-height: 1.5
 }
 
@@ -564,7 +728,7 @@ small {
 
 .state {
     white-space: nowrap;
-    font-size: 10px;
+    font-size: var(--font-size-xs);
     border-radius: 20px;
     padding: 6px 8px
 }
@@ -595,13 +759,41 @@ small {
     transform: scaleX(-1)
 }
 
+.debug-box-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    transform: scaleX(-1);
+}
+
+.debug-box {
+    position: absolute;
+    border: 2px solid #fb923c;
+    background: #fb923c18;
+}
+
+.debug-panel {
+    position: absolute;
+    z-index: 3;
+    top: 8px;
+    right: 8px;
+    max-width: 75%;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: #111e;
+    color: #fff;
+    font: 10px/1.45 monospace;
+    pointer-events: none;
+}
+
 .camera-placeholder {
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
     color: #9ca3af;
-    font-size: 12px
+    font-size: var(--font-size-xs)
 }
 
 .face-count,
@@ -611,7 +803,7 @@ small {
     background: #000b;
     padding: 5px 7px;
     border-radius: 7px;
-    font-size: 10px
+    font-size: var(--font-size-xs)
 }
 
 .face-count {
@@ -633,7 +825,7 @@ small {
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    font-size: 11px
+    font-size: var(--font-size-xs)
 }
 
 .monitor-info span {
@@ -653,7 +845,7 @@ small {
     padding: 10px;
     border-radius: 9px;
     margin: 8px 0;
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     line-height: 1.5
 }
 
@@ -668,7 +860,7 @@ small {
 }
 
 .ok {
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     color: #86efac
 }
 
@@ -683,8 +875,8 @@ small {
     border: 0;
     border-radius: 9px;
     padding: 11px;
-    font-weight: 700;
-    font-size: 11px;
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-xs);
     cursor: pointer
 }
 

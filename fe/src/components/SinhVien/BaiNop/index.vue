@@ -1008,7 +1008,7 @@ onMounted(() => {
 
   font-size: 30px;
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 
   letter-spacing: -0.5px;
 }
@@ -1019,7 +1019,7 @@ onMounted(() => {
 
   color: #64748b;
 
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 
@@ -1186,14 +1186,14 @@ onMounted(() => {
 .stat-card span {
   color: #64748b;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 
 .stat-card strong {
   font-size: 23px;
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1265,7 +1265,7 @@ onMounted(() => {
 
   background: transparent;
 
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 
@@ -1426,9 +1426,9 @@ onMounted(() => {
 
   border-radius: 999px;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1469,9 +1469,9 @@ onMounted(() => {
 .class-name {
   color: #2563eb;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1480,11 +1480,11 @@ onMounted(() => {
 
   margin: 5px 0 7px;
 
-  font-size: 18px;
+  font-size: var(--font-size-xl);
 
   line-height: 1.35;
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1495,7 +1495,7 @@ onMounted(() => {
 
   color: #64748b;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 
   line-height: 1.6;
 
@@ -1589,7 +1589,7 @@ onMounted(() => {
 .info-row span {
   color: #94a3b8;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1598,9 +1598,9 @@ onMounted(() => {
 
   color: #334155;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 
   white-space: nowrap;
 
@@ -1645,7 +1645,7 @@ onMounted(() => {
 .score-content span {
   color: #94a3b8;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1654,7 +1654,7 @@ onMounted(() => {
 
   font-size: 22px;
 
-  font-weight: 900;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1663,9 +1663,9 @@ onMounted(() => {
 
   border-radius: 999px;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1743,14 +1743,14 @@ onMounted(() => {
 .not-graded span {
   color: #94a3b8;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 
 .not-graded strong {
   color: #475569;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1774,9 +1774,9 @@ onMounted(() => {
 .comment-box span {
   color: #2563eb;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1785,7 +1785,7 @@ onMounted(() => {
 
   color: #475569;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 
   line-height: 1.5;
 }
@@ -1823,9 +1823,9 @@ onMounted(() => {
 
   background: #eff6ff;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 
   cursor: pointer;
 
@@ -1935,14 +1935,14 @@ onMounted(() => {
 
   background: #fef2f2;
 
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
 .state-box strong {
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 
@@ -1951,7 +1951,7 @@ onMounted(() => {
 
   color: #64748b;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 

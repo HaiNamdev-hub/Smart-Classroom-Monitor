@@ -86,6 +86,8 @@ class GiangVienNhapCauHoiController extends Controller
 
                 $questions = $this->parseText($text);
             }
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 
@@ -489,10 +491,17 @@ private function parseText(string $text): array
         $text
     );
 
+    // Chuẩn hóa dấu sao đứng trước nhãn đáp án, kể cả khi có khoảng trắng.
+    $text = preg_replace(
+        '/(^|\n)([ \t]*)\*\s*([A-F])\s*([.)])\s*/u',
+        '$1$2*$3$4 ',
+        $text
+    );
+
     // Khôi phục các lựa chọn bị dính liền:
     // "...nào?A. ..." hoặc "...LanguageB. ..."
     $text = preg_replace(
-        '/\s*([A-F])\s*([.)])\s*/u',
+        '/\s*(?<!\*)([A-F])\s*([.)])\s*/u',
         "\n$1$2 ",
         $text
     );
@@ -523,6 +532,7 @@ private function parseText(string $text): array
         $options = [];
 
         $correctLetter = null;
+        $markedLetters = [];
         $points = 1;
         $isEssay = false;
         $sampleAnswer = '';
@@ -608,15 +618,19 @@ private function parseText(string $text): array
             // LỰA CHỌN A, B, C, D...
             // =========================
             if (preg_match(
-                '/^([A-F])\s*[.)]\s*(.+)$/u',
+                '/^(\*)?\s*([A-F])\s*[.)]\s*(.+)$/u',
                 $line,
                 $match
             )) {
-                $letter = strtoupper($match[1]);
+                $letter = strtoupper($match[2]);
 
                 $options[$letter] = trim(
-                    $match[2]
+                    $match[3]
                 );
+
+                if (($match[1] ?? '') === '*') {
+                    $markedLetters[] = $letter;
+                }
 
                 $section = 'options';
                 continue;
@@ -658,6 +672,25 @@ private function parseText(string $text): array
 
         if ($content === '') {
             continue;
+        }
+
+        if (!$isEssay && count($markedLetters) > 1) {
+            throw ValidationException::withMessages([
+                'file' => 'Mỗi câu trắc nghiệm chỉ được đánh dấu một đáp án đúng bằng dấu *. '
+                    . 'Câu có nhiều đáp án được đánh dấu: ' . implode(', ', $markedLetters) . '.',
+            ]);
+        }
+
+        if (!$isEssay && $markedLetters !== []) {
+            $markedLetter = $markedLetters[0];
+
+            if ($correctLetter !== null && $correctLetter !== $markedLetter) {
+                throw ValidationException::withMessages([
+                    'file' => "Đáp án đánh dấu * ({$markedLetter}) không khớp với dòng Đáp án: {$correctLetter}.",
+                ]);
+            }
+
+            $correctLetter = $markedLetter;
         }
 
         $correctIndex = null;

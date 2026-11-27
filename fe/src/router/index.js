@@ -95,6 +95,18 @@ const routes = [
           import("../components/Admin/QLLopHoc/index.vue"),
       },
 
+      {
+        path: "ql-khoa",
+        name: "AdminQLKhoa",
+        component: () => import("../components/Admin/QLKhoa/index.vue"),
+      },
+
+      {
+        path: "ql-nganh",
+        name: "AdminQLNganh",
+        component: () => import("../components/Admin/QLNganh/index.vue"),
+      },
+
 
       // ---------------------------
       // Quản lý vai trò

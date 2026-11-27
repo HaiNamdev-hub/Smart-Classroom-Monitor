@@ -6,6 +6,7 @@ import './services/reverb'
 
 // Bootstrap CSS
 import "bootstrap/dist/css/bootstrap.min.css"
+import "./styles/typography.css"
 
 // CSS riêng của dự án (nếu có)
 // import "./style.css"

@@ -1011,25 +1011,25 @@ class GiangVienApiController extends Controller
             'thoigianBatDau' => ['required', 'date'],
         ]);
 
-        $lop = $this->ownClass($request, (int) $data['lopId']);
-        $assignment = $this->ownAssignment($request, (int) $data['baiTapId']);
-        abort_unless(
-            (int) $assignment->lop_hoc_id === (int) $lop->id,
-            422,
-            'Bài kiểm tra không thuộc lớp đã chọn.'
-        );
-
         $start = \Illuminate\Support\Carbon::parse($data['thoigianBatDau']);
-        $session = PhienGiamSat::create([
-            'lop_hoc_id' => $lop->id,
-            'nguoi_tao_id' => $request->user()->id,
-            'bai_tap_id' => $assignment->id,
-            'ten_phien' => $data['tenPhien'],
-            'thoi_gian_bat_dau' => $start,
-            'thoi_gian_ket_thuc' => null,
-            // Tạo ở trạng thái chờ; giảng viên chủ động nhấn Bắt đầu.
-            'trang_thai' => 'chua_bat_dau',
-        ]);
+        $session = DB::transaction(function () use ($request, $data, $start) {
+            // Match Admin transfer's class lock so ownership cannot change
+            // between authorization and creating the monitoring session.
+            $lop = LopHoc::whereKey((int) $data['lopId'])->lockForUpdate()->firstOrFail();
+            abort_unless((int) $lop->giang_vien_id === (int) $request->user()->id, 404);
+            $assignment = BaiTap::whereKey((int) $data['baiTapId'])->lockForUpdate()->firstOrFail();
+            abort_unless((int) $assignment->lop_hoc_id === (int) $lop->id, 422, 'Bài kiểm tra không thuộc lớp đã chọn.');
+
+            return PhienGiamSat::create([
+                'lop_hoc_id' => $lop->id,
+                'nguoi_tao_id' => $request->user()->id,
+                'bai_tap_id' => $assignment->id,
+                'ten_phien' => $data['tenPhien'],
+                'thoi_gian_bat_dau' => $start,
+                'thoi_gian_ket_thuc' => null,
+                'trang_thai' => 'chua_bat_dau',
+            ]);
+        }, 3);
 
         return response()->json([
             'status' => true,
@@ -1042,20 +1042,20 @@ class GiangVienApiController extends Controller
     {
         abort_unless(ctype_digit($id) && (int) $id > 0, 422, 'Mã phiên không hợp lệ.');
         $session = $this->ownSession($request, (int) $id);
-        abort_unless(
-            $session->bai_tap_id !== null,
-            422,
-            'Phiên chưa liên kết bài kiểm tra.'
-        );
+        $updated = DB::transaction(function () use ($request, $session) {
+            // Same lock order as class transfer and session creation.
+            $class = LopHoc::whereKey($session->lop_hoc_id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $class->giang_vien_id === (int) $request->user()->id, 404);
+            $lockedSession = PhienGiamSat::whereKey($session->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedSession->bai_tap_id !== null, 422, 'Phiên chưa liên kết bài kiểm tra.');
 
-        // Fail before opening the session if stored question scores are invalid.
-        // This validation deliberately does not rebalance or mutate question data.
-        ExamScoreAllocator::assertStoredTotalIsTen((int) $session->bai_tap_id);
+            // Do not change stored scores; reject an invalid exam before opening the session.
+            ExamScoreAllocator::assertStoredTotalIsTen((int) $lockedSession->bai_tap_id);
 
-        // Cập nhật có điều kiện để tránh bắt đầu hai lần.
-        $updated = PhienGiamSat::whereKey($session->id)
-            ->where('trang_thai', 'chua_bat_dau')
-            ->update(['trang_thai' => 'dang_dien_ra']);
+            return PhienGiamSat::whereKey($lockedSession->id)
+                ->where('trang_thai', 'chua_bat_dau')
+                ->update(['trang_thai' => 'dang_dien_ra']);
+        }, 3);
 
         if (!$updated) {
             return response()->json([
@@ -1155,6 +1155,14 @@ public function ketThucPhien(
         $studentProfilesById = $studentProfilesByUserId->keyBy('id');
         $studentProfileIds = $studentProfilesByUserId->pluck('id')->filter()->unique()->values();
 
+        $deviceChoices = collect();
+        if ($examMode === ExamMode::HYBRID_PC_LAPTOP && Schema::hasTable('bai_kiem_tra_lua_chon_thiet_bi') && $studentProfileIds->isNotEmpty()) {
+            $deviceChoices = DB::table('bai_kiem_tra_lua_chon_thiet_bi')
+                ->where('bai_tap_id', $session->bai_tap_id)
+                ->whereIn('sinh_vien_id', $studentProfileIds)
+                ->pluck('loai_thiet_bi', 'sinh_vien_id');
+        }
+
         $attemptedProfileIds = $session->bai_tap_id && $studentProfileIds->isNotEmpty()
             ? DB::table('bai_kiem_tra_luot_lam')->where('bai_tap_id', $session->bai_tap_id)
                 ->whereIn('sinh_vien_id', $studentProfileIds)->pluck('sinh_vien_id')->map(fn ($value) => (int) $value)->all()
@@ -1210,22 +1218,28 @@ public function ketThucPhien(
             $tenLoaiCanhBao,
             $studentProfilesByUserId,
             $cameraRequired,
-            $attemptedProfileIds
+            $attemptedProfileIds,
+            $examMode,
+            $deviceChoices
         ) {
             $memberUserId = $m->sinh_vien_id;
             $profile = $studentProfilesByUserId->get($memberUserId);
             $profileId = $profile?->id;
-            $cams = $cameraGrouped->get($profileId, collect());
+            $deviceChoice = $examMode === ExamMode::HYBRID_PC_LAPTOP ? $deviceChoices->get($profileId) : null;
+            $studentCameraRequired = $examMode === ExamMode::HYBRID_PC_LAPTOP
+                ? $deviceChoice === ExamMode::DEVICE_LAPTOP
+                : $cameraRequired;
+            $cams = $studentCameraRequired ? $cameraGrouped->get($profileId, collect()) : collect();
 
             $phoneCount = $cams->where('loai_canh_bao', 'phat_hien_dien_thoai')->count();
             $otherCamCount = $cams->where('loai_canh_bao', '!=', 'phat_hien_dien_thoai')->count();
             $tabCount = (int) ($tabViolations[$profileId] ?? 0);
             $daNop = isset($submittedMap[$memberUserId]);
 
-            $isLocked = ($cameraRequired && (($phoneCount >= 3) || ($otherCamCount >= 5))) || ($tabCount >= 3);
-            $lockReason = $cameraRequired && $phoneCount >= 3
+            $isLocked = ($studentCameraRequired && (($phoneCount >= 3) || ($otherCamCount >= 5))) || ($tabCount >= 3);
+            $lockReason = $studentCameraRequired && $phoneCount >= 3
                 ? 'dien_thoai'
-                : ($cameraRequired && $otherCamCount >= 5
+                : ($studentCameraRequired && $otherCamCount >= 5
                     ? 'camera'
                     : ($tabCount >= 3 ? 'roi_tab' : null));
 
@@ -1248,7 +1262,9 @@ public function ketThucPhien(
                 'email' => $profile?->nguoiDung?->email ?? '',
                 'daNopBai' => $daNop,
                 'attemptStarted' => $profileId ? in_array((int) $profileId, $attemptedProfileIds, true) : false,
-                'trangThaiCamera' => $cameraRequired ? 'unknown' : 'not_required',
+                'hinhThucThamGia' => $deviceChoice,
+                'yeuCauCamera' => $studentCameraRequired,
+                'trangThaiCamera' => $studentCameraRequired ? 'unknown' : 'not_required',
                 'soLanViPham' => $tabCount,
                 'soLanCamera' => $otherCamCount,
                 'soLanDienThoai' => $phoneCount,
@@ -1365,9 +1381,11 @@ public function ketThucPhien(
                     'baiTapId' => $session->bai_tap_id,
                     'tenBaiKiemTra' => $session->baiTap?->tieu_de,
                     'hinhThucKiemTra' => $examMode,
-                    'tenHinhThucKiemTra' => $examMode === ExamMode::LAB_NO_CAMERA
-                        ? 'Thi tại phòng máy'
-                        : 'Thi trực tuyến',
+                    'tenHinhThucKiemTra' => match ($examMode) {
+                        ExamMode::LAB_NO_CAMERA => 'Thi tại phòng máy',
+                        ExamMode::HYBRID_PC_LAPTOP => 'Thi kết hợp PC + Laptop',
+                        default => 'Thi trực tuyến',
+                    },
                     'yeuCauCamera' => $cameraRequired,
                     'thoigianBatDau' => $session->thoi_gian_bat_dau?->toISOString(),
                     'thoigianKetThuc' => $session->thoi_gian_ket_thuc?->toISOString(),

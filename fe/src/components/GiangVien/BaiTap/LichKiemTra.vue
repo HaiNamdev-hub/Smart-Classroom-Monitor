@@ -299,13 +299,13 @@ onBeforeUnmount(() => {
 
 h2 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: var(--font-size-xl);
 }
 
 .heading p,
 .hint {
   color: #94a3b8;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
@@ -313,8 +313,8 @@ h2 {
   flex-shrink: 0;
   padding: 8px 12px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   background: #1e293b;
   color: #93c5fd;
 }
@@ -338,8 +338,8 @@ h2 {
 .field label {
   display: block;
   margin-bottom: 9px;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .field input {
@@ -364,7 +364,7 @@ h2 {
   border-radius: 10px;
   background: #2563eb;
   color: #fff;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -377,7 +377,7 @@ h2 {
   padding: 12px;
   margin-bottom: 15px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .error {

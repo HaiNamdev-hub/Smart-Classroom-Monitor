@@ -37,17 +37,33 @@ export default {
           icon: "users",
         },
         {
-          path: "/admin/ql-lop-hoc",
-          label: "Quản lý lớp học",
-          icon: "classes",
-        },
-        {
           path: "/admin/ql-vai-tro",
           label: "Vai trò hệ thống",
           icon: "roles",
         },
+        {
+          path: "/admin/ql-khoa",
+          label: "Quản lý khoa",
+          icon: "building",
+          group: "academic",
+        },
+        {
+          path: "/admin/ql-nganh",
+          label: "Quản lý ngành",
+          icon: "graduation",
+          group: "academic",
+        },
+        {
+          path: "/admin/ql-lop-hoc",
+          label: "Quản lý lớp học",
+          icon: "school",
+          group: "academic",
+        },
       ]
     },
+
+    systemPages() { return this.pages.filter((page) => !page.group) },
+    academicPages() { return this.pages.filter((page) => page.group === 'academic') },
 
     currentPage() {
       return (
@@ -63,6 +79,10 @@ export default {
   },
 
   methods: {
+    isPageActive(page) {
+      return this.$route.path === page.path || this.$route.path.startsWith(`${page.path}/`)
+    },
+
     navigate(path) {
       this.menuOpen = false
 
@@ -173,80 +193,53 @@ export default {
       :class="{ open: menuOpen }"
     >
 
-      <!-- Logo -->
-      <a
-        class="admin-brand"
-        href="/admin/trang-chu"
-        @click.prevent="
-          navigate('/admin/trang-chu')
-        "
-      >
-        <span class="brand-icon">
-          <AdminIcon name="classes" />
-        </span>
-
-        <span>
-          Smart Classroom
-          <small>MONITOR</small>
-        </span>
-      </a>
-
-
-      <!-- Workspace -->
-      <div class="workspace">
-        <span class="avatar">
-          A
-        </span>
-
-        <div>
-          Không gian quản trị
-
-          <small>
-            Administrator workspace
-          </small>
-        </div>
-
-        <i class="dot"></i>
-      </div>
-
-
-      <!-- Navigation -->
-      <p class="nav-caption">
-        QUẢN LÝ HỆ THỐNG
-      </p>
-
-      <nav aria-label="Điều hướng admin">
-
-        <a
-          v-for="page in pages"
-          :key="page.path"
-          :href="page.path"
-          :class="{
-            active:
-              $route.path === page.path,
-          }"
-          @click.prevent="
-            navigate(page.path)
-          "
-        >
-          <AdminIcon
-            :name="page.icon"
-          />
-
-          {{ page.label }}
-
-          <span
-            v-if="
-              $route.path === page.path
-            "
-            class="nav-dot"
-          ></span>
+      <div class="sidebar-header">
+        <a class="admin-brand" href="/admin/trang-chu" @click.prevent="navigate('/admin/trang-chu')">
+          <span class="brand-icon"><AdminIcon name="building" /></span>
+          <span>Smart Classroom<small>MONITOR</small></span>
         </a>
 
-      </nav>
+        <div class="workspace">
+          <span class="avatar">A</span>
+          <div>Không gian quản trị<small>Administrator workspace</small></div>
+          <i class="dot"></i>
+        </div>
+      </div>
 
+      <div class="sidebar-navigation" tabindex="0" aria-label="Menu quản trị">
+        <p class="nav-caption">QUẢN LÝ HỆ THỐNG</p>
+        <nav aria-label="Quản lý hệ thống">
+          <a
+            v-for="page in systemPages"
+            :key="page.path"
+            :href="page.path"
+            :class="{ active: isPageActive(page) }"
+            :aria-current="isPageActive(page) ? 'page' : undefined"
+            @click.prevent="navigate(page.path)"
+          >
+            <AdminIcon :name="page.icon" />
+            <span class="nav-label">{{ page.label }}</span>
+            <span v-if="isPageActive(page)" class="nav-dot"></span>
+          </a>
+        </nav>
 
-      <!-- Bottom -->
+        <p class="nav-caption">QUẢN LÝ ĐÀO TẠO</p>
+        <nav aria-label="Quản lý đào tạo">
+          <a
+            v-for="page in academicPages"
+            :key="page.path"
+            :href="page.path"
+            :class="{ active: isPageActive(page) }"
+            :aria-current="isPageActive(page) ? 'page' : undefined"
+            @click.prevent="navigate(page.path)"
+          >
+            <AdminIcon :name="page.icon" />
+            <span class="nav-label">{{ page.label }}</span>
+            <span v-if="isPageActive(page)" class="nav-dot"></span>
+          </a>
+        </nav>
+      </div>
+
       <div class="sidebar-bottom">
 
         <div class="sidebar-note">
@@ -423,10 +416,13 @@ export default {
 ================================ */
 
 .admin-app {
+  width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
   background: #f6f8fc;
   color: #1e293b;
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
 }
 
 
@@ -438,20 +434,28 @@ export default {
   position: fixed;
   top: 0;
   left: 0;
-  bottom: 0;
 
   width: 255px;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
 
-  padding: 24px 16px;
+  padding: 18px 14px 12px;
 
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 
   background: #ffffff;
   border-right: 1px solid #e8edf5;
 
   z-index: 100;
+}
+
+.sidebar-header {
+  flex: 0 0 auto;
+  padding-bottom: 2px;
 }
 
 
@@ -462,14 +466,14 @@ export default {
   align-items: center;
   gap: 12px;
 
-  padding: 0 8px 24px;
+  padding: 0 8px 16px;
 
   border-bottom: 1px solid #edf1f7;
 
   color: #1e293b;
   text-decoration: none;
 
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .brand-icon {
@@ -492,7 +496,7 @@ export default {
   display: flex;
   flex-direction: column;
 
-  font-size: 15px;
+  font-size: var(--font-size-base);
 }
 
 .admin-brand small {
@@ -500,8 +504,8 @@ export default {
 
   color: #8791a7;
 
-  font-size: 8px;
-  font-weight: 500;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 
   letter-spacing: 2px;
 }
@@ -516,15 +520,15 @@ export default {
   align-items: center;
   gap: 10px;
 
-  margin-top: 20px;
+  margin-top: 14px;
   padding: 12px;
 
   background: #f7f9fd;
 
   border-radius: 10px;
 
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .workspace small {
@@ -534,8 +538,8 @@ export default {
 
   color: #929bad;
 
-  font-size: 9px;
-  font-weight: 400;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
 }
 
 .avatar {
@@ -553,7 +557,7 @@ export default {
   background: #eaf0ff;
   color: #315de5;
 
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .dot {
@@ -575,14 +579,30 @@ export default {
 ================================ */
 
 .nav-caption {
-  margin: 25px 12px 10px;
+  margin: 20px 12px 9px;
 
   color: #9aa3b5;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 
   letter-spacing: 1.4px;
 }
+
+.sidebar-navigation {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sidebar-navigation::-webkit-scrollbar { width: 5px; }
+.sidebar-navigation::-webkit-scrollbar-track { background: transparent; }
+.sidebar-navigation::-webkit-scrollbar-thumb { border-radius: 8px; background: #cbd5e1; }
+.sidebar-navigation::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
 .admin-sidebar nav {
   display: flex;
@@ -593,6 +613,7 @@ export default {
 
 .admin-sidebar nav a {
   min-height: 46px;
+  flex: 0 0 auto;
 
   display: flex;
   align-items: center;
@@ -609,8 +630,8 @@ export default {
 
   text-decoration: none;
 
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 
   transition: 0.2s;
 }
@@ -642,17 +663,20 @@ export default {
   background: #315de5;
 }
 
+.nav-label { min-width: 0; overflow-wrap: anywhere; }
+
 
 /* ================================
    SIDEBAR BOTTOM
 ================================ */
 
 .sidebar-bottom {
-  margin-top: auto;
-
-  padding-top: 15px;
+  flex: 0 0 auto;
+  margin-top: 10px;
+  padding-top: 10px;
 
   border-top: 1px solid #edf1f7;
+  background: #fff;
 }
 
 .sidebar-note {
@@ -663,7 +687,7 @@ export default {
 
   background: #f7f9fd;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .sidebar-note b {
@@ -671,7 +695,7 @@ export default {
 
   margin-top: 5px;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .sidebar-note p {
@@ -679,7 +703,7 @@ export default {
 
   color: #929bad;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   line-height: 1.5;
 }
 
@@ -695,7 +719,7 @@ export default {
 .profile b {
   display: block;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .profile small {
@@ -705,7 +729,7 @@ export default {
 
   color: #929bad;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 .logout-btn {
@@ -728,7 +752,7 @@ export default {
 
   cursor: pointer;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .logout-btn:hover {
@@ -748,6 +772,10 @@ export default {
 
 .admin-body {
   min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
+  width: calc(100% - 255px);
+  overflow-x: clip;
 
   margin-left: 255px;
 
@@ -761,7 +789,9 @@ export default {
 ================================ */
 
 .admin-topbar {
-  height: 70px;
+  min-height: 70px;
+  flex: 0 0 auto;
+  min-width: 0;
 
   padding: 0 35px;
 
@@ -775,12 +805,13 @@ export default {
 }
 
 .admin-topbar > div {
+  min-width: 0;
   display: flex;
   align-items: center;
 
   gap: 7px;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .breadcrumb {
@@ -807,7 +838,7 @@ export default {
 
   color: #697386;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .header-badge .dot {
@@ -838,6 +869,7 @@ export default {
 
 .admin-content {
   flex: 1;
+  min-width: 0;
 
   padding: 30px 35px;
 
@@ -872,7 +904,7 @@ export default {
 
   cursor: pointer;
 
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 
@@ -881,6 +913,8 @@ export default {
 ================================ */
 
 .admin-footer {
+  flex: 0 0 auto;
+  gap: 12px;
   padding: 18px 35px;
 
   border-top: 1px solid #e9edf4;
@@ -892,7 +926,7 @@ export default {
 
   color: #929bad;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -922,6 +956,7 @@ export default {
   }
 
   .admin-body {
+    width: 100%;
     margin-left: 0;
   }
 
@@ -964,5 +999,44 @@ export default {
   .admin-footer {
     padding: 15px 18px;
   }
+}
+
+/* At very short heights keep the navigation and footer reachable by scrolling the whole rail. */
+@media (max-height: 560px) {
+  .admin-sidebar {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  .sidebar-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-top: 2px;
+    background: #fff;
+  }
+
+  .sidebar-navigation {
+    flex: 0 0 auto;
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .sidebar-bottom {
+    margin-top: 10px;
+  }
+
+  .sidebar-note { display: none; }
+}
+
+@media (max-width: 480px) {
+  .admin-topbar { padding: 0 12px; }
+  .admin-topbar > div { gap: 5px; font-size: var(--font-size-xs); }
+  .breadcrumb { display: none; }
+  .admin-content { padding: 16px 12px; }
+  .admin-footer { align-items: flex-start; flex-direction: column; gap: 5px; padding: 12px; }
 }
 </style>

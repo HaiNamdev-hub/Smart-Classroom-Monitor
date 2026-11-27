@@ -142,7 +142,7 @@ onMounted(onMountedLoad)
 
 .page-head small {
   color: #2563eb;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: .08em
 }
 
@@ -163,7 +163,7 @@ onMounted(onMountedLoad)
   padding: 11px 18px;
   background: #2563eb;
   color: white;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer
 }
 
@@ -190,8 +190,8 @@ onMounted(onMountedLoad)
 .filters label {
   display: grid;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 600
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold)
 }
 
 .filters select,
@@ -216,7 +216,7 @@ onMounted(onMountedLoad)
 }
 
 .stats span {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: #64748b
 }
 
@@ -233,7 +233,7 @@ onMounted(onMountedLoad)
 }
 
 .sheet-picker label {
-  font-size: 13px
+  font-size: var(--font-size-sm)
 }
 
 .table-wrap {
@@ -242,14 +242,14 @@ onMounted(onMountedLoad)
 }
 
 .table-wrap h2 {
-  font-size: 18px;
+  font-size: var(--font-size-xl);
   margin: 0 0 14px
 }
 
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 13px
+  font-size: var(--font-size-sm)
 }
 
 th,

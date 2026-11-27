@@ -182,8 +182,8 @@ const dangXuat = () => {
 
 .sidebar-name {
   color: #64748b;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1px;
   white-space: nowrap;
 }
@@ -228,8 +228,8 @@ const dangXuat = () => {
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  font-size: 10px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .home { background: #f1f5f9; color: #64748b; }
@@ -248,15 +248,15 @@ const dangXuat = () => {
 
 .menu-text strong {
   color: inherit;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .menu-text span {
   margin-top: 3px;
   overflow: hidden;
   color: #94a3b8;
-  font-size: 8px;
+  font-size: var(--font-size-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -264,7 +264,7 @@ const dangXuat = () => {
 .arrow {
   flex-shrink: 0;
   color: #94a3b8;
-  font-size: 20px;
+  font-size: var(--font-size-2xl);
 }
 
 .sidebar-closed .menu-item {
@@ -293,8 +293,8 @@ const dangXuat = () => {
   border: 1px solid #fecaca;
   border-radius: 10px;
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   transition: all 0.2s ease;
 }
 

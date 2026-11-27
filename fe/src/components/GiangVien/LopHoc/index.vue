@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
   padding: 28px;
   background: #f5f7fb;
   color: #172033;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-family-base);
 }
 
 /* HEADER */
@@ -374,20 +374,20 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1px;
 }
 
 .page-header h1 {
   margin: 8px 0;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-bold);
 }
 
 .page-header p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: #64748b;
   line-height: 1.6;
 }
@@ -402,8 +402,8 @@ onBeforeUnmount(() => {
   padding: 11px 16px;
   background: #2563eb;
   color: #fff;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -417,7 +417,7 @@ onBeforeUnmount(() => {
 }
 
 .refresh-btn span {
-  font-size: 18px;
+  font-size: var(--font-size-xl);
 }
 
 .spinning {
@@ -451,8 +451,8 @@ onBeforeUnmount(() => {
   height: 48px;
   flex-shrink: 0;
   border-radius: 13px;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .blue {
@@ -478,13 +478,13 @@ onBeforeUnmount(() => {
 
 .summary-card span {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .summary-card strong {
   color: #172033;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 /* TOOLBAR */
@@ -500,13 +500,13 @@ onBeforeUnmount(() => {
 .toolbar-heading h2 {
   margin: 0 0 6px;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .toolbar-heading p {
   margin: 0;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .search-field {
@@ -526,7 +526,7 @@ onBeforeUnmount(() => {
 }
 
 .search-symbol {
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
   color: #94a3b8;
 }
 
@@ -538,7 +538,7 @@ onBeforeUnmount(() => {
   padding: 12px 0;
   background: transparent;
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 /* CARDS */
@@ -588,8 +588,8 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   background: #f1f5f9;
   color: #475569;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .class-content {
@@ -600,14 +600,14 @@ onBeforeUnmount(() => {
   margin: 0 0 9px;
   color: #172033;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   line-height: 1.45;
 }
 
 .class-description {
   margin: 0;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -637,12 +637,12 @@ onBeforeUnmount(() => {
 
 .detail span {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .detail strong {
   color: #334155;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   overflow-wrap: anywhere;
 }
 
@@ -660,8 +660,8 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
 }
 
@@ -695,17 +695,17 @@ onBeforeUnmount(() => {
   height: 62px;
   border-radius: 50%;
   background: #eff6ff;
-  font-size: 28px;
+  font-size: var(--font-size-4xl);
 }
 
 .state-box strong {
-  font-size: 15px;
+  font-size: var(--font-size-base);
 }
 
 .state-box p {
   margin: 0;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .spinner {
@@ -724,8 +724,8 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -743,12 +743,12 @@ onBeforeUnmount(() => {
 }
 
 .error-box strong {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .error-box p {
   margin: 5px 0 0;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .error-box button {
@@ -769,7 +769,7 @@ onBeforeUnmount(() => {
   padding: 16px 0;
   border-top: 1px solid #e5e7eb;
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 @keyframes spin {

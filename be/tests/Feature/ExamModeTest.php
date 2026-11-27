@@ -99,6 +99,85 @@ class ExamModeTest extends TestCase
         ])->assertCreated()->assertJsonPath('data.yeuCauCamera', true);
     }
 
+    public function test_hybrid_laptop_choice_is_server_saved_and_requires_camera(): void
+    {
+        [$teacher, $student, $examId, $profileId] = $this->examFixture();
+        $this->configureHybrid($teacher, $examId);
+        $this->activateExam($examId);
+
+        $this->actingAs($student, 'sanctum')->getJson("/api/sinh-vien/bai-kiem-tra/{$examId}")
+            ->assertOk()->assertJsonPath('data.hinhThucKiemTra', 'HYBRID_PC_LAPTOP')
+            ->assertJsonPath('data.hinhThucThamGia', null)->assertJsonPath('data.yeuCauCamera', false);
+        $this->actingAs($student, 'sanctum')->postJson("/api/sinh-vien/bai-kiem-tra/{$examId}/bat-dau", ['fullscreen' => true])
+            ->assertUnprocessable();
+
+        $this->actingAs($student, 'sanctum')->putJson("/api/sinh-vien/bai-kiem-tra/{$examId}/chon-thiet-bi", ['deviceMode' => 'LAPTOP'])
+            ->assertOk()->assertJsonPath('data.yeuCauCamera', true);
+        $this->actingAs($student, 'sanctum')->getJson("/api/sinh-vien/bai-kiem-tra/{$examId}")
+            ->assertOk()->assertJsonPath('data.hinhThucThamGia', 'LAPTOP')->assertJsonPath('data.yeuCauCamera', true);
+        $this->actingAs($student, 'sanctum')->postJson("/api/sinh-vien/bai-kiem-tra/{$examId}/bat-dau", ['fullscreen' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors('cameraReady');
+        $this->actingAs($student, 'sanctum')->postJson("/api/sinh-vien/bai-kiem-tra/{$examId}/bat-dau", ['fullscreen' => true, 'cameraReady' => true])
+            ->assertCreated()->assertJsonPath('data.yeuCauCamera', true)->assertJsonPath('data.hinhThucThamGia', 'LAPTOP');
+        $this->actingAs($student, 'sanctum')->putJson("/api/sinh-vien/bai-kiem-tra/{$examId}/chon-thiet-bi", ['deviceMode' => 'LAB_PC'])
+            ->assertStatus(409);
+        $this->assertDatabaseHas('bai_kiem_tra_luot_lam', ['bai_tap_id' => $examId, 'sinh_vien_id' => $profileId]);
+    }
+
+    public function test_hybrid_pc_requires_active_supervision_and_does_not_require_camera(): void
+    {
+        [$teacher, $student, $examId, $profileId] = $this->examFixture();
+        $this->configureHybrid($teacher, $examId);
+        $this->activateExam($examId);
+
+        $this->actingAs($student, 'sanctum')->putJson("/api/sinh-vien/bai-kiem-tra/{$examId}/chon-thiet-bi", ['deviceMode' => 'LAB_PC'])
+            ->assertForbidden();
+        DB::table('phien_giam_sat')->insert([
+            'lop_hoc_id' => DB::table('bai_tap')->where('id', $examId)->value('lop_hoc_id'),
+            'bai_tap_id' => $examId, 'nguoi_tao_id' => $teacher->id, 'ten_phien' => 'Hybrid test',
+            'thoi_gian_bat_dau' => now()->subMinute(), 'trang_thai' => 'dang_dien_ra',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->actingAs($student, 'sanctum')->putJson("/api/sinh-vien/bai-kiem-tra/{$examId}/chon-thiet-bi", ['deviceMode' => 'LAB_PC'])
+            ->assertOk()->assertJsonPath('data.yeuCauCamera', false);
+        $this->actingAs($student, 'sanctum')->postJson("/api/sinh-vien/bai-kiem-tra/{$examId}/bat-dau", ['fullscreen' => true])
+            ->assertCreated()->assertJsonPath('data.yeuCauCamera', false);
+        $this->actingAs($student, 'sanctum')->getJson("/api/sinh-vien/bai-kiem-tra/{$examId}/trang-thai")
+            ->assertOk()->assertJsonPath('data.yeuCauCamera', false)->assertJsonPath('data.hinhThucThamGia', 'LAB_PC');
+        $this->actingAs($student, 'sanctum')->postJson("/api/sinh-vien/bai-kiem-tra/{$examId}/canh-bao-camera", [
+            'eventId' => (string) Str::uuid(), 'loaiCanhBao' => 'nhieu_khuon_mat',
+        ])->assertStatus(409);
+        $questionId = (int) DB::table('cau_hoi')->where('bai_tap_id', $examId)->value('id');
+        $answerId = (int) DB::table('dap_an')->where('cau_hoi_id', $questionId)->where('la_dap_an_dung', true)->value('id');
+        $this->actingAs($student, 'sanctum')->putJson("/api/sinh-vien/bai-kiem-tra/{$examId}/nhap", [
+            'answers' => [(string) $questionId => $answerId], 'baseDraftRevision' => null,
+        ])->assertOk()->assertJsonPath("data.answers.{$questionId}", $answerId);
+        $this->actingAs($student, 'sanctum')->postJson("/api/sinh-vien/bai-kiem-tra/{$examId}/nop", [
+            'answers' => [(string) $questionId => $answerId],
+        ])->assertCreated()->assertJsonPath('data.daNop', true);
+        $submissionId = (int) DB::table('bai_nop')->where('bai_tap_id', $examId)->value('id');
+        $this->assertDatabaseHas('bai_nop', ['id' => $submissionId, 'sinh_vien_id' => $student->id]);
+        $this->assertDatabaseHas('cau_tra_loi', ['bai_nop_id' => $submissionId, 'cau_hoi_id' => $questionId, 'dap_an_id' => $answerId]);
+        $this->assertDatabaseHas('diem', ['bai_nop_id' => $submissionId, 'diem' => 10]);
+        $this->assertDatabaseHas('bai_kiem_tra_luot_lam', ['bai_tap_id' => $examId, 'sinh_vien_id' => $profileId]);
+    }
+
+    private function configureHybrid(NguoiDung $teacher, int $examId): void
+    {
+        $this->actingAs($teacher, 'sanctum')->putJson($this->modeUrl($examId), ['hinh_thuc' => 'HYBRID_PC_LAPTOP'])
+            ->assertOk()->assertJsonPath('data.hinh_thuc', 'HYBRID_PC_LAPTOP');
+    }
+
+    private function activateExam(int $examId): void
+    {
+        DB::table('bai_tap')->where('id', $examId)->update([
+            'thoi_gian_bat_dau' => now('Asia/Ho_Chi_Minh')->subMinute(),
+            'thoi_gian_ket_thuc' => now('Asia/Ho_Chi_Minh')->addHour(),
+            'han_nop' => now('Asia/Ho_Chi_Minh')->addHour(),
+        ]);
+    }
+
     private function examFixture(): array
     {
         $teacher = $this->user('giang_vien', 'mode-teacher@example.test');

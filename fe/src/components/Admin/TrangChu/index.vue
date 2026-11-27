@@ -42,6 +42,7 @@
       class="error"
     >
       {{ errorMessage }}
+      <button class="btn-retry" @click="getData">Thử tải lại</button>
     </div>
 
     <template v-else>
@@ -133,6 +134,19 @@
             <p>Cảnh báo cần kiểm tra</p>
           </div>
         </div>
+        <div class="stat-card"><div class="stat-icon green">SV</div><div><span>Hồ sơ Sinh viên</span><h3>{{ thongKe.sinh_vien }}</h3><p>Hồ sơ đã liên kết tài khoản</p></div></div>
+        <div class="stat-card"><div class="stat-icon blue">K</div><div><span>Khoa</span><h3>{{ thongKe.khoa }}</h3><p>Đơn vị đào tạo</p></div></div>
+        <div class="stat-card"><div class="stat-icon purple">N</div><div><span>Ngành</span><h3>{{ thongKe.nganh }}</h3><p>Ngành trực thuộc khoa</p></div></div>
+        <div class="stat-card"><div class="stat-icon red">!</div><div><span>Tài khoản bị khóa</span><h3>{{ thongKe.tai_khoan_bi_khoa }}</h3><p>Trạng thái hiện tại</p></div></div>
+        <div class="stat-card"><div class="stat-icon blue">BT</div><div><span>Bài tập / bài kiểm tra</span><h3>{{ thongKe.bai_tap }}</h3><p>Tổng số được tạo</p></div></div>
+        <div class="stat-card"><div class="stat-icon purple">N</div><div><span>Bài nộp</span><h3>{{ thongKe.bai_nop }}</h3><p>Tổng lượt nộp đã lưu</p></div></div>
+        <div class="stat-card warning-card"><div class="stat-icon orange">AI</div><div><span>Cảnh báo camera AI</span><h3>{{ thongKe.canh_bao_camera }}</h3><p>Nguồn camera, không cộng gộp</p></div></div>
+        <div class="stat-card warning-card"><div class="stat-icon orange">BT</div><div><span>Sự kiện bảo vệ bài thi</span><h3>{{ thongKe.su_kien_bao_ve }}</h3><p>Nguồn bảo vệ bài thi riêng</p></div></div>
+      </div>
+
+      <div class="academic-distribution">
+        <section class="recent-card"><h3>Sinh viên theo khoa</h3><div v-for="item in sinhVienTheoKhoa" :key="item.id" class="distribution-row"><span>{{ item.ten_khoa }}</span><strong>{{ item.sinh_vien_count }}</strong></div><p v-if="!sinhVienTheoKhoa.length">Chưa có dữ liệu.</p></section>
+        <section class="recent-card"><h3>Sinh viên theo ngành</h3><div v-for="item in sinhVienTheoNganh" :key="item.id" class="distribution-row"><span>{{ item.ten_khoa }} · {{ item.ten_nganh }}</span><strong>{{ item.sinh_vien_count }}</strong></div><p v-if="!sinhVienTheoNganh.length">Chưa có dữ liệu.</p></section>
       </div>
 
       <!-- =========================
@@ -425,12 +439,22 @@ export default {
         giang_vien: 0,
         phien_dang_dien_ra: 0,
         canh_bao_chua_xu_ly: 0,
+        sinh_vien: 0,
+        tai_khoan_bi_khoa: 0,
+        bai_tap: 0,
+        bai_nop: 0,
+        canh_bao_camera: 0,
+        su_kien_bao_ve: 0,
+        khoa: 0,
+        nganh: 0,
       },
 
       /* Dữ liệu gần đây */
       lopHocMoi: [],
 
       nguoiDungMoi: [],
+      sinhVienTheoKhoa: [],
+      sinhVienTheoNganh: [],
     }
   },
 
@@ -469,6 +493,14 @@ export default {
           canh_bao_chua_xu_ly:
             data.thong_ke
               ?.canh_bao_chua_xu_ly ?? 0,
+          sinh_vien: data.thong_ke?.sinh_vien ?? 0,
+          khoa: data.thong_ke?.khoa ?? 0,
+          nganh: data.thong_ke?.nganh ?? 0,
+          tai_khoan_bi_khoa: data.thong_ke?.tai_khoan_bi_khoa ?? 0,
+          bai_tap: data.thong_ke?.bai_tap ?? 0,
+          bai_nop: data.thong_ke?.bai_nop ?? 0,
+          canh_bao_camera: data.thong_ke?.canh_bao_camera ?? 0,
+          su_kien_bao_ve: data.thong_ke?.su_kien_bao_ve ?? 0,
         }
 
         /* Lớp học gần đây */
@@ -478,6 +510,8 @@ export default {
         /* Người dùng gần đây */
         this.nguoiDungMoi =
           data.nguoi_dung ?? []
+        this.sinhVienTheoKhoa = data.sinh_vien_theo_khoa ?? []
+        this.sinhVienTheoNganh = data.sinh_vien_theo_nganh ?? []
 
       } catch (error) {
         this.errorMessage =
@@ -579,7 +613,7 @@ export default {
 
   color: #c8d5ff;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 
   letter-spacing: 1.5px;
 }
@@ -595,7 +629,7 @@ export default {
 
   color: #dbe4ff;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .welcome-icon {
@@ -635,6 +669,11 @@ export default {
 
   gap: 17px;
 }
+
+.academic-distribution { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0 0 22px; }
+.distribution-row { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid #edf1f7; color: #64748b; font-size: var(--font-size-xs); }
+.distribution-row strong { color: #315de5; }
+@media (max-width: 700px) { .academic-distribution { grid-template-columns: 1fr; } }
 
 .stat-card {
   min-width: 0;
@@ -680,7 +719,7 @@ export default {
 .stat-card span {
   color: #818a9c;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .stat-card h3 {
@@ -694,7 +733,7 @@ export default {
 
   color: #a0a7b5;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -788,7 +827,7 @@ export default {
 
   color: #1e293b;
 
-  font-size: 15px;
+  font-size: var(--font-size-base);
 }
 
 .recent-header p {
@@ -796,7 +835,7 @@ export default {
 
   color: #939bac;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .recent-header a {
@@ -806,9 +845,9 @@ export default {
 
   text-decoration: none;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .recent-header a:hover {
@@ -861,7 +900,7 @@ export default {
 
   border-radius: 10px;
 
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 
@@ -886,9 +925,9 @@ export default {
 
   color: #315de5;
 
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -907,9 +946,9 @@ export default {
 
   color: #334155;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 
   text-overflow: ellipsis;
 
@@ -925,7 +964,7 @@ export default {
 
   color: #929bad;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 
   text-overflow: ellipsis;
 
@@ -940,7 +979,7 @@ export default {
 
   color: #929bad;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 
   white-space: nowrap;
 }
@@ -959,9 +998,9 @@ export default {
 
   color: #315de5;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 
   white-space: nowrap;
 }
@@ -976,7 +1015,7 @@ export default {
 
   text-align: center;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1000,7 +1039,7 @@ export default {
 .section-header h3 {
   margin: 0;
 
-  font-size: 15px;
+  font-size: var(--font-size-base);
 }
 
 .section-header p {
@@ -1008,7 +1047,7 @@ export default {
 
   color: #939bac;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .quick-grid {
@@ -1081,7 +1120,7 @@ export default {
 .quick-item strong {
   display: block;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .quick-item span {
@@ -1091,7 +1130,7 @@ export default {
 
   color: #9199aa;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 .quick-item b {
@@ -1115,7 +1154,7 @@ export default {
 
   border-radius: 9px;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .error {

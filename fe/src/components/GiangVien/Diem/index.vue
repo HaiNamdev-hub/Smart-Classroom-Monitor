@@ -869,7 +869,7 @@ onBeforeUnmount(() => {
   padding: 28px;
   background: #f5f7fb;
   color: #172033;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-family-base);
 }
 
 /* HEADER */
@@ -883,22 +883,22 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1px;
 }
 
 .page-header h1 {
   margin: 8px 0;
   color: #172033;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-bold);
 }
 
 .page-header p {
   margin: 0;
   color: #64748b;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.7;
 }
 
@@ -916,8 +916,8 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 11px 16px;
   border-radius: 10px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
@@ -974,8 +974,8 @@ button:disabled {
   border-radius: 12px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .class-field {
@@ -987,8 +987,8 @@ button:disabled {
   display: block;
   margin-bottom: 7px;
   color: #64748b;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .class-field select {
@@ -998,7 +998,7 @@ button:disabled {
   border-radius: 10px;
   background: #fff;
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   outline: none;
 }
 
@@ -1008,8 +1008,8 @@ button:disabled {
 
 .class-link {
   color: #2563eb;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1041,8 +1041,8 @@ button:disabled {
   display: grid;
   place-items: center;
   border-radius: 11px;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .stat-content {
@@ -1054,18 +1054,18 @@ button:disabled {
 
 .stat-content span {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .stat-content strong {
   color: #172033;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .stat-content small {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .blue {
@@ -1108,13 +1108,13 @@ button:disabled {
   margin: 0 0 6px;
   color: #172033;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .panel-heading p {
   margin: 0;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .count-label {
@@ -1122,8 +1122,8 @@ button:disabled {
   border-radius: 999px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -1151,7 +1151,7 @@ button:disabled {
 }
 
 .search-icon {
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
   color: #94a3b8;
 }
 
@@ -1162,7 +1162,7 @@ button:disabled {
   outline: none;
   background: transparent;
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .filter-select {
@@ -1173,7 +1173,7 @@ button:disabled {
   border-radius: 10px;
   background: #fff;
   color: #334155;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   outline: none;
 }
 
@@ -1183,8 +1183,8 @@ button:disabled {
   border-radius: 10px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1208,8 +1208,8 @@ button:disabled {
 .score-table th {
   padding: 15px 18px;
   color: #64748b;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.4px;
   white-space: nowrap;
 }
@@ -1217,7 +1217,7 @@ button:disabled {
 .score-table td {
   padding: 16px 18px;
   border-top: 1px solid #f1f5f9;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   vertical-align: middle;
 }
 
@@ -1240,8 +1240,8 @@ button:disabled {
   border-radius: 10px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .student-info {
@@ -1252,17 +1252,17 @@ button:disabled {
 
 .student-info strong {
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .student-info small {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .assignment-name {
   color: #475569;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .score-badge,
@@ -1272,8 +1272,8 @@ button:disabled {
   gap: 7px;
   padding: 8px 12px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .score-high {
@@ -1329,8 +1329,8 @@ button:disabled {
 
 .action-link {
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1360,13 +1360,13 @@ button:disabled {
 }
 
 .state-box strong {
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .state-box p {
   margin: 0;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .state-action {
@@ -1396,12 +1396,12 @@ button:disabled {
 }
 
 .error-box strong {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .error-box p {
   margin: 5px 0 0;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .error-box button {
@@ -1410,7 +1410,7 @@ button:disabled {
   border-radius: 9px;
   background: #fff;
   color: #b91c1c;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   cursor: pointer;
 }
 
@@ -1422,7 +1422,7 @@ button:disabled {
   padding: 17px 21px;
   border-top: 1px solid #e5e7eb;
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 /* GHI CHÚ */
@@ -1446,14 +1446,14 @@ button:disabled {
   border-radius: 50%;
   background: #2563eb;
   color: #fff;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .info-note p {
   margin: 2px 0 0;
   color: #475569;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 

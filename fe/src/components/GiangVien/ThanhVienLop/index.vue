@@ -1,4 +1,4 @@
-﻿
+
 <template>
   <div class="member-page">
     <!-- HEADER -->
@@ -680,7 +680,7 @@ onBeforeUnmount(() => {
   padding: 28px;
   background: #f5f7fb;
   color: #172033;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-family-base);
 }
 
 .page-header {
@@ -693,21 +693,21 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1px;
 }
 
 .page-header h1 {
   margin: 8px 0;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-bold);
 }
 
 .page-header p {
   margin: 0;
   color: #64748b;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.7;
 }
 
@@ -721,8 +721,8 @@ onBeforeUnmount(() => {
   border-radius: 11px;
   background: #2563eb;
   color: #fff;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -736,7 +736,7 @@ onBeforeUnmount(() => {
 }
 
 .refresh-btn span {
-  font-size: 18px;
+  font-size: var(--font-size-xl);
 }
 
 /* SELECT CLASS */
@@ -760,8 +760,8 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .selector-content {
@@ -773,8 +773,8 @@ onBeforeUnmount(() => {
   display: block;
   margin-bottom: 7px;
   color: #64748b;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .selector-content select,
@@ -786,7 +786,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: #fff;
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .selector-content select:focus,
@@ -796,8 +796,8 @@ onBeforeUnmount(() => {
 
 .back-link {
   color: #2563eb;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -828,8 +828,8 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   border-radius: 11px;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .summary-info {
@@ -841,18 +841,18 @@ onBeforeUnmount(() => {
 
 .summary-info > span {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .summary-info strong {
   color: #172033;
   font-size: 25px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .summary-info small {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .blue {
@@ -894,13 +894,13 @@ onBeforeUnmount(() => {
 .panel-heading h2 {
   margin: 0 0 6px;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .panel-heading p {
   margin: 0;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .result-count {
@@ -908,8 +908,8 @@ onBeforeUnmount(() => {
   padding: 7px 12px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -949,7 +949,7 @@ onBeforeUnmount(() => {
   outline: none;
   background: transparent;
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .filter-select {
@@ -963,8 +963,8 @@ onBeforeUnmount(() => {
   border-radius: 9px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -987,15 +987,15 @@ onBeforeUnmount(() => {
 .members-table th {
   padding: 15px 19px;
   color: #64748b;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.4px;
 }
 
 .members-table td {
   padding: 15px 19px;
   border-top: 1px solid #f1f5f9;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .members-table tbody tr:hover {
@@ -1021,8 +1021,8 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .student-info {
@@ -1033,17 +1033,17 @@ onBeforeUnmount(() => {
 
 .student-info strong {
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .student-info small {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .student-code {
   color: #2563eb;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .email-cell {
@@ -1056,8 +1056,8 @@ onBeforeUnmount(() => {
   gap: 7px;
   padding: 7px 11px;
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .status-dot {
@@ -1090,7 +1090,7 @@ onBeforeUnmount(() => {
   padding: 17px 21px;
   border-top: 1px solid #e5e7eb;
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 /* EMPTY + ERRORS */
@@ -1106,13 +1106,13 @@ onBeforeUnmount(() => {
 }
 
 .state-box strong {
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .state-box p {
   margin: 0;
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .state-icon {
@@ -1142,12 +1142,12 @@ onBeforeUnmount(() => {
 }
 
 .error-box strong {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .error-box p {
   margin: 5px 0 0;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .error-box button {
@@ -1180,14 +1180,14 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: #2563eb;
   color: white;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .info-note p {
   margin: 2px 0 0;
   color: #475569;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
