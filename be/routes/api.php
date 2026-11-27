@@ -13,6 +13,9 @@ use App\Http\Controllers\PhienGiamSatController;
 use App\Http\Controllers\ThanhVienLopController;
 use App\Http\Controllers\VaiTroController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\KhoaController;
+use App\Http\Controllers\NganhController;
+use App\Http\Controllers\AdminLopHocThanhVienController;
 use App\Http\Controllers\ChucNangController;
 use App\Http\Controllers\PhanQuyenController;
 use App\Http\Controllers\SinhVienController;
@@ -103,6 +106,10 @@ Route::middleware('auth:sanctum')->group(function () {
         '/sinh-vien/bai-kiem-tra/{baiTapId}/bat-dau',
         [SinhVienKiemTraController::class, 'startExam']
     )->middleware('throttle:exam-start');
+    Route::put(
+        '/sinh-vien/bai-kiem-tra/{baiTapId}/chon-thiet-bi',
+        [SinhVienKiemTraController::class, 'chooseDevice']
+    )->middleware('throttle:exam-start');
 
 
     Route::get(
@@ -163,115 +170,42 @@ Route::middleware('auth:sanctum')->group(function () {
     */
 
     Route::middleware(QuanTriVien::class)->group(function () {
+        Route::get('/admin/khoa', [KhoaController::class, 'index']);
+        Route::post('/admin/khoa', [KhoaController::class, 'store']);
+        Route::put('/admin/khoa/{id}', [KhoaController::class, 'update']);
+        Route::delete('/admin/khoa/{id}', [KhoaController::class, 'destroy']);
+        Route::get('/admin/quan-ly-nganh', [NganhController::class, 'index']);
+        Route::post('/admin/quan-ly-nganh', [NganhController::class, 'store']);
+        Route::put('/admin/quan-ly-nganh/{id}', [NganhController::class, 'update']);
+        Route::delete('/admin/quan-ly-nganh/{id}', [NganhController::class, 'destroy']);
+        Route::get('/admin/nganh', [NguoiDungController::class, 'danhSachNganh']);
 
         Route::get('/admin/nguoi-dung', [NguoiDungController::class, 'getNguoiDung']);
         Route::post('/admin/nguoi-dung/them-nguoi-dung', [NguoiDungController::class, 'themNguoiDung']);
         Route::post('/admin/nguoi-dung/sua-nguoi-dung/{id}', [NguoiDungController::class, 'suaNguoiDung']);
         Route::post('/admin/nguoi-dung/xoa-nguoi-dung/{id}', [NguoiDungController::class, 'xoaNguoiDung']);
 
-
-        // ================================
-        // PHÂN QUYỀN
-        // ================================
-
-        // Vai trò
-        Route::get(
-            '/admin/vai-tro/get-data',
-            [VaiTroController::class, 'getData']
-        );
-
-        // Chức năng
-        Route::get(
-            '/admin/phan-quyen/chuc-nang/get-data',
-            [ChucNangController::class, 'getData']
-        );
-
-        Route::post(
-            '/admin/phan-quyen/chuc-nang/update',
-            [ChucNangController::class, 'suaChucNang']
-        );
-
-        // Cấp quyền
-        Route::post(
-            '/admin/phan-quyen/chi-tiet-phan-quyen/add-data',
-            [PhanQuyenController::class, 'themPhanQuyen']
-        );
-
-        // Gỡ quyền
-        Route::post(
-            '/admin/phan-quyen/chi-tiet-phan-quyen/delete',
-            [PhanQuyenController::class, 'xoaPhanQuyen']
-        );
-
-        // Danh sách quyền của vai trò
-        Route::post(
-            '/admin/phan-quyen/chi-tiet-phan-quyen/get-data',
-            [PhanQuyenController::class, 'getChiTietPhanQuyen']
-        );
-
-        // Kiểm tra quyền
-        Route::post(
-            '/admin/check-quyen',
-            [PhanQuyenController::class, 'checkQuyen']
-        );
-
         Route::get('/admin/lop-hoc', [LopHocController::class, 'getLopHoc']);
         Route::get('/admin/lop-hoc/giang-vien', [LopHocController::class, 'getGiangVien']);
         Route::post('/admin/lop-hoc/them-lop-hoc', [LopHocController::class, 'themLopHoc']);
         Route::post('/admin/lop-hoc/sua-lop-hoc/{id}', [LopHocController::class, 'suaLopHoc']);
         Route::post('/admin/lop-hoc/xoa-lop-hoc/{id}', [LopHocController::class, 'xoaLopHoc']);
-        Route::get(
-            '/admin/trang-chu/get-data',
-            [AdminController::class, 'getData']
-        );
+        Route::get('/admin/lop-hoc/{classId}/sinh-vien', [AdminLopHocThanhVienController::class, 'index']);
+        Route::get('/admin/lop-hoc/{classId}/sinh-vien/co-the-them', [AdminLopHocThanhVienController::class, 'available']);
+        Route::post('/admin/lop-hoc/{classId}/sinh-vien', [AdminLopHocThanhVienController::class, 'store']);
+        Route::delete('/admin/lop-hoc/{classId}/sinh-vien/{userId}', [AdminLopHocThanhVienController::class, 'destroy']);
+        Route::get('/admin/trang-chu/get-data', [AdminController::class, 'getData']);
 
-        // Người dùng
-        Route::get(
-            '/admin/nguoi-dung',
-            [NguoiDungController::class, 'getNguoiDung']
-        );
+        Route::get('/admin/vai-tro/get-data', [VaiTroController::class, 'getData']);
+        Route::get('/admin/vai-tro', [VaiTroController::class, 'getVaiTro']);
+        Route::post('/admin/vai-tro/sua-vai-tro/{id}', [VaiTroController::class, 'suaVaiTro']);
 
-        Route::post(
-            '/admin/nguoi-dung/them-nguoi-dung',
-            [NguoiDungController::class, 'themNguoiDung']
-        );
-
-        Route::post(
-            '/admin/nguoi-dung/sua-nguoi-dung/{id}',
-            [NguoiDungController::class, 'suaNguoiDung']
-        );
-
-        // Lớp học
-        Route::get(
-            '/admin/lop-hoc',
-            [LopHocController::class, 'getLopHoc']
-        );
-
-        Route::get(
-            '/admin/lop-hoc/giang-vien',
-            [LopHocController::class, 'getGiangVien']
-        );
-
-        Route::post(
-            '/admin/lop-hoc/them-lop-hoc',
-            [LopHocController::class, 'themLopHoc']
-        );
-
-        Route::post(
-            '/admin/lop-hoc/sua-lop-hoc/{id}',
-            [LopHocController::class, 'suaLopHoc']
-        );
-
-        // Vai trò
-        Route::get(
-            '/admin/vai-tro',
-            [VaiTroController::class, 'getVaiTro']
-        );
-
-        Route::post(
-            '/admin/vai-tro/sua-vai-tro/{id}',
-            [VaiTroController::class, 'suaVaiTro']
-        );
+        Route::get('/admin/phan-quyen/chuc-nang/get-data', [ChucNangController::class, 'getData']);
+        Route::post('/admin/phan-quyen/chuc-nang/update', [ChucNangController::class, 'suaChucNang']);
+        Route::post('/admin/phan-quyen/chi-tiet-phan-quyen/add-data', [PhanQuyenController::class, 'themPhanQuyen']);
+        Route::post('/admin/phan-quyen/chi-tiet-phan-quyen/delete', [PhanQuyenController::class, 'xoaPhanQuyen']);
+        Route::post('/admin/phan-quyen/chi-tiet-phan-quyen/get-data', [PhanQuyenController::class, 'getChiTietPhanQuyen']);
+        Route::post('/admin/check-quyen', [PhanQuyenController::class, 'checkQuyen']);
     });
 });
 

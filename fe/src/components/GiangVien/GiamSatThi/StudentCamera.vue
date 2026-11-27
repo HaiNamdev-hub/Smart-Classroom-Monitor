@@ -479,16 +479,16 @@ onBeforeUnmount(() => {
 }
 
 .status-box .icon {
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
 }
 
 .status-box strong {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: #f1f5f9;
 }
 
 .status-box small {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: #64748b;
 }
 
@@ -507,7 +507,7 @@ onBeforeUnmount(() => {
 .retry-btn {
   margin-top: 6px;
   padding: 4px 10px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   background: #334155;
   color: #f8fafc;
   border: 1px solid #475569;
@@ -542,8 +542,8 @@ onBeforeUnmount(() => {
   left: 8px;
   padding: 2px 8px;
   border-radius: 6px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.5px;
   display: flex;
   align-items: center;
@@ -639,7 +639,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   cursor: pointer;
   opacity: 0.7;
   transition: opacity 0.15s, background 0.15s;
@@ -659,8 +659,8 @@ onBeforeUnmount(() => {
   background: rgba(239, 68, 68, 0.95);
   color: #ffffff;
   padding: 6px 10px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   text-align: center;
   backdrop-filter: blur(2px);
   z-index: 3;
@@ -693,8 +693,8 @@ onBeforeUnmount(() => {
 }
 
 .student-info .name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary, #0f172a);
   white-space: nowrap;
   overflow: hidden;
@@ -702,10 +702,10 @@ onBeforeUnmount(() => {
 }
 
 .student-info .mssv {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary, #64748b);
   font-family: monospace;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .violation-badges {
@@ -715,12 +715,12 @@ onBeforeUnmount(() => {
 }
 
 .badge {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   padding: 2px 6px;
   border-radius: 4px;
   background: var(--bg-badge, #f1f5f9);
   color: var(--text-secondary, #475569);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   display: inline-flex;
   align-items: center;
   gap: 2px;

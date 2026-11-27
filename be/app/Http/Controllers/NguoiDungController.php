@@ -3,16 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\NguoiDung;
+use App\Models\VaiTro;
+use App\Models\Nganh;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class NguoiDungController extends CrudController
 {
     protected string $modelClass = NguoiDung::class;
+
+    public function danhSachNganh(): JsonResponse
+    {
+        return response()->json(Nganh::query()->orderBy('ten_nganh')->get(['id', 'khoa_id', 'ma_nganh', 'ten_nganh']));
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -189,6 +197,31 @@ class NguoiDungController extends CrudController
         ];
     }
 
+    private function studentRules(Request $request, ?NguoiDung $record = null): array
+    {
+        $roleId = $request->input('vai_tro_id');
+        $isStudent = $roleId && VaiTro::whereKey($roleId)->where('ten_vai_tro', 'sinh_vien')->exists();
+        $profile = $record?->sinhVien;
+        if ($isStudent) {
+            return [
+                'ma_sinh_vien' => [$profile ? 'sometimes' : 'required', 'string', 'max:50', Rule::unique('sinh_vien', 'ma_sinh_vien')->ignore($profile?->id)],
+                'nganh_id' => [$profile ? 'sometimes' : 'required', 'integer', 'exists:nganh,id'],
+                'nam_trung_tuyen' => [$profile ? 'sometimes' : 'required', 'integer', 'between:1900,' . (now()->year + 1)],
+                'khoa_id' => ['nullable', 'integer', 'exists:khoa,id'],
+                'lop_hoc_ids' => ['sometimes', 'array'],
+                'lop_hoc_ids.*' => ['integer', 'distinct', 'exists:lop_hoc,id'],
+            ];
+        }
+
+        return [
+            'ma_sinh_vien' => ['prohibited'],
+            'nganh_id' => ['prohibited'],
+            'nam_trung_tuyen' => ['prohibited'],
+            'khoa_id' => ['prohibited'],
+            'lop_hoc_ids' => ['prohibited'],
+        ];
+    }
+
     /*
     |--------------------------------------------------------------------------
     | VALIDATION MESSAGES
@@ -300,7 +333,7 @@ class NguoiDungController extends CrudController
                 'Trạng thái được chọn không hợp lệ.',
         ]);
 
-        $query = NguoiDung::with('vaiTro');
+        $query = NguoiDung::with(['vaiTro', 'sinhVien.nganh', 'thanhVienLops.lopHoc']);
 
         /*
          * Tìm kiếm theo họ tên hoặc email.
@@ -318,7 +351,7 @@ class NguoiDungController extends CrudController
                     'email',
                     'like',
                     '%' . $search . '%'
-                );
+                )->orWhereHas('sinhVien', fn ($student) => $student->where('ma_sinh_vien', 'like', '%' . $search . '%'));
             });
         }
 
@@ -364,12 +397,22 @@ class NguoiDungController extends CrudController
             $this->rules(),
             $this->messages()
         );
-
-        $user = NguoiDung::create($data);
+        $profileData = $request->validate($this->studentRules($request));
+        $this->validateFacultyDepartment($profileData);
+        $classIds = $profileData['lop_hoc_ids'] ?? [];
+        unset($profileData['khoa_id'], $profileData['lop_hoc_ids']);
+        $user = DB::transaction(function () use ($data, $profileData, $classIds) {
+            $user = NguoiDung::create($data);
+            if ($profileData) {
+                $user->sinhVien()->create($profileData);
+                $this->syncStudentClasses($user, $classIds);
+            }
+            return $user;
+        });
 
         return response()->json([
             'message' => 'Đã thêm người dùng.',
-            'data' => $user->load('vaiTro'),
+            'data' => $user->load(['vaiTro', 'sinhVien.nganh']),
         ], 201);
     }
 
@@ -389,6 +432,10 @@ class NguoiDungController extends CrudController
             $this->rules($user),
             $this->messages()
         );
+        $profileData = $request->validate($this->studentRules($request, $user));
+        $this->validateFacultyDepartment($profileData);
+        $classIds = $profileData['lop_hoc_ids'] ?? null;
+        unset($profileData['khoa_id'], $profileData['lop_hoc_ids']);
 
         /*
          * Không cho quản trị viên tự khóa tài khoản
@@ -434,9 +481,25 @@ class NguoiDungController extends CrudController
             ], 422);
         }
 
+        $newRoleIsStudent = VaiTro::whereKey($data['vai_tro_id'])->where('ten_vai_tro', 'sinh_vien')->exists();
+        if (! $newRoleIsStudent && $user->sinhVien()->exists() && ($this->hasDependentStudentHistory($user) || $this->hasDependentUserHistory($user))) {
+            return response()->json(['message' => 'Không thể đổi vai trò Sinh viên khi hồ sơ đã có dữ liệu học tập hoặc giám sát. Lịch sử phải được giữ nguyên.'], 422);
+        }
+
         DB::transaction(
-            function () use ($user, $data) {
+            function () use ($user, $data, $profileData, $newRoleIsStudent, $classIds) {
                 $user->update($data);
+                if ($newRoleIsStudent) {
+                    $profile = $user->sinhVien()->first();
+                    if ($profile) {
+                        $profile->fill($profileData)->save();
+                    } else {
+                        $user->sinhVien()->create($profileData);
+                    }
+                    if ($classIds !== null) {
+                        $this->syncStudentClasses($user, $classIds);
+                    }
+                }
 
                 /*
                  * Thu hồi token khi:
@@ -456,8 +519,60 @@ class NguoiDungController extends CrudController
 
         return response()->json([
             'message' => 'Đã cập nhật người dùng.',
-            'data' => $user->load('vaiTro'),
+            'data' => $user->load(['vaiTro', 'sinhVien.nganh']),
         ]);
+    }
+
+    private function validateFacultyDepartment(array $profileData): void
+    {
+        if (empty($profileData['khoa_id']) || empty($profileData['nganh_id'])) {
+            return;
+        }
+
+        abort_unless(
+            (int) Nganh::whereKey($profileData['nganh_id'])->value('khoa_id') === (int) $profileData['khoa_id'],
+            422,
+            'Ngành đã chọn không thuộc khoa đã chọn.'
+        );
+    }
+
+    /** Membership.sinh_vien_id references nguoi_dung.id in the existing schema. */
+    private function syncStudentClasses(NguoiDung $user, array $classIds): void
+    {
+        $desired = collect($classIds)->map(fn ($id) => (int) $id)->unique()->values();
+        $currentActive = DB::table('thanh_vien_lop')->where('sinh_vien_id', $user->id)
+            ->where('trang_thai', 'dang_hoc')->pluck('lop_hoc_id')->map(fn ($id) => (int) $id);
+        $removed = $currentActive->diff($desired);
+
+        if ($removed->isNotEmpty() && $this->studentHasActiveClassWork($user->id, $removed->all())) {
+            abort(409, 'Không thể thay đổi lớp khi Sinh viên đang có bài thi, lượt làm chưa nộp hoặc phiên giám sát đang diễn ra.');
+        }
+
+        DB::table('thanh_vien_lop')->where('sinh_vien_id', $user->id)->where('trang_thai', 'dang_hoc')
+            ->whereNotIn('lop_hoc_id', $desired->all() ?: [-1])->update(['trang_thai' => 'da_roi_lop', 'updated_at' => now()]);
+
+        foreach ($desired as $classId) {
+            $membership = DB::table('thanh_vien_lop')->where('lop_hoc_id', $classId)->where('sinh_vien_id', $user->id)->first();
+            if ($membership) {
+                DB::table('thanh_vien_lop')->where('id', $membership->id)->update(['trang_thai' => 'dang_hoc', 'updated_at' => now()]);
+            } else {
+                DB::table('thanh_vien_lop')->insert(['lop_hoc_id' => $classId, 'sinh_vien_id' => $user->id, 'trang_thai' => 'dang_hoc', 'created_at' => now(), 'updated_at' => now()]);
+            }
+        }
+    }
+
+    private function studentHasActiveClassWork(int $userId, array $classIds): bool
+    {
+        $examIds = DB::table('bai_tap')->whereIn('lop_hoc_id', $classIds)->pluck('id');
+        if ($examIds->isEmpty()) return false;
+        if (DB::table('phien_giam_sat')->whereIn('lop_hoc_id', $classIds)->where('trang_thai', 'dang_dien_ra')->exists()) return true;
+        return DB::table('bai_kiem_tra_luot_lam as attempt')->whereIn('attempt.bai_tap_id', $examIds)
+            ->where('attempt.sinh_vien_id', function ($query) use ($userId) {
+                $query->select('id')->from('sinh_vien')->where('nguoi_dung_id', $userId)->limit(1);
+            })
+            ->whereNotExists(function ($query) use ($userId) {
+                $query->selectRaw('1')->from('bai_nop as submission')->whereColumn('submission.bai_tap_id', 'attempt.bai_tap_id')->where('submission.sinh_vien_id', $userId);
+            })->exists();
     }
 
     /*
@@ -491,11 +606,17 @@ class NguoiDungController extends CrudController
          */
         if (
             $user->lopGiangDays()->exists() ||
-            $user->thanhVienLops()->exists()
+            $user->thanhVienLops()->exists() ||
+            $user->baiTapDaTaos()->exists() ||
+            $user->baiNops()->exists() ||
+            $user->diemDaChams()->exists() ||
+            $user->phienDaTaos()->exists() ||
+            $this->hasDependentUserHistory($user) ||
+            $this->hasDependentStudentHistory($user)
         ) {
             return response()->json([
                 'message' =>
-                    'Không thể xóa người dùng đang có liên kết lớp học.',
+                    'Không thể xóa tài khoản còn liên kết lớp học, bài tập, bài nộp, điểm hoặc lịch sử Sinh viên/giám sát.',
             ], 422);
         }
 
@@ -513,5 +634,57 @@ class NguoiDungController extends CrudController
             'message' =>
                 'Đã xóa người dùng.',
         ]);
+    }
+
+    /**
+     * Guard dependent rows that reference the student profile ID rather
+     * than nguoi_dung.id. These foreign keys cascade on account deletion.
+     */
+    private function hasDependentStudentHistory(NguoiDung $user): bool
+    {
+        $studentProfileId = DB::table('sinh_vien')
+            ->where('nguoi_dung_id', $user->id)
+            ->value('id');
+
+        if ($studentProfileId === null) {
+            return false;
+        }
+
+        foreach ([
+            'bai_kiem_tra_luot_lam',
+            'bai_lam_nhap',
+            'vi_pham_kiem_tra',
+            'su_kien_bao_ve_bai_kiem_tra',
+            'bai_kiem_tra_lua_chon_thiet_bi',
+        ] as $table) {
+            if (
+                Schema::hasTable($table) &&
+                DB::table($table)->where('sinh_vien_id', $studentProfileId)->exists()
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Protect legacy surveillance tables whose student FK is nguoi_dung.id. */
+    private function hasDependentUserHistory(NguoiDung $user): bool
+    {
+        foreach ([
+            'canh_bao',
+            'canh_bao_camera',
+            'hoat_dong',
+            'anh_man_hinh',
+        ] as $table) {
+            if (
+                Schema::hasTable($table) &&
+                DB::table($table)->where('sinh_vien_id', $user->id)->exists()
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

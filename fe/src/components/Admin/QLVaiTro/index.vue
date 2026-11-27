@@ -866,13 +866,7 @@ function handleError(error, fallback) {
     background: var(--page);
     color: var(--text);
 
-    font-family:
-        Inter,
-        system-ui,
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        sans-serif;
+    font-family: var(--font-family-base);
 }
 
 /* HEADER */
@@ -894,8 +888,8 @@ function handleError(error, fallback) {
 
     color: var(--primary);
 
-    font-size: 11px;
-    font-weight: 900;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
     letter-spacing: 1.2px;
 }
 
@@ -905,7 +899,7 @@ function handleError(error, fallback) {
     color: var(--text);
 
     font-size: 29px;
-    font-weight: 850;
+    font-weight: var(--font-weight-bold);
 }
 
 .page-heading p {
@@ -913,7 +907,7 @@ function handleError(error, fallback) {
 
     color: var(--secondary);
 
-    font-size: 14px;
+    font-size: var(--font-size-md);
 }
 
 .refresh-btn {
@@ -932,8 +926,8 @@ function handleError(error, fallback) {
     background: rgba(37, 99, 235, 0.1);
     color: var(--blue);
 
-    font-size: 13px;
-    font-weight: 800;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
 
     cursor: pointer;
 }
@@ -1018,7 +1012,7 @@ function handleError(error, fallback) {
     color: var(--text);
 
     font-size: 17px;
-    font-weight: 850;
+    font-weight: var(--font-weight-bold);
 }
 
 .panel-title p,
@@ -1027,7 +1021,7 @@ function handleError(error, fallback) {
 
     color: var(--secondary);
 
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .count-badge,
@@ -1046,8 +1040,8 @@ function handleError(error, fallback) {
     background: rgba(220, 38, 38, 0.09);
     color: var(--primary);
 
-    font-size: 11px;
-    font-weight: 900;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
 }
 
 /* ROLE */
@@ -1107,8 +1101,8 @@ function handleError(error, fallback) {
 
     color: white;
 
-    font-size: 12px;
-    font-weight: 900;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
 }
 
 .role-avatar {
@@ -1146,7 +1140,7 @@ function handleError(error, fallback) {
 
     color: var(--text);
 
-    font-size: 13px;
+    font-size: var(--font-size-sm);
 
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1157,7 +1151,7 @@ function handleError(error, fallback) {
 
     color: var(--secondary);
 
-    font-size: 10px;
+    font-size: var(--font-size-xs);
 }
 
 .role-arrow {
@@ -1194,8 +1188,8 @@ function handleError(error, fallback) {
 .selected-role-left span {
     color: var(--secondary);
 
-    font-size: 9px;
-    font-weight: 900;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
     letter-spacing: 1px;
 }
 
@@ -1204,7 +1198,7 @@ function handleError(error, fallback) {
 
     color: var(--text);
 
-    font-size: 20px;
+    font-size: var(--font-size-2xl);
 }
 
 .permission-total {
@@ -1229,7 +1223,7 @@ function handleError(error, fallback) {
 .permission-total span {
     color: var(--secondary);
 
-    font-size: 10px;
+    font-size: var(--font-size-xs);
 }
 
 /* ADMIN NOTICE */
@@ -1263,13 +1257,13 @@ function handleError(error, fallback) {
     background: rgba(37, 99, 235, 0.12);
     color: var(--blue);
 
-    font-weight: 900;
+    font-weight: var(--font-weight-bold);
 }
 
 .admin-notice strong {
     color: var(--text);
 
-    font-size: 12px;
+    font-size: var(--font-size-xs);
 }
 
 .admin-notice p {
@@ -1277,7 +1271,7 @@ function handleError(error, fallback) {
 
     color: var(--secondary);
 
-    font-size: 11px;
+    font-size: var(--font-size-xs);
     line-height: 1.5;
 }
 
@@ -1321,7 +1315,7 @@ function handleError(error, fallback) {
 
     color: var(--muted);
 
-    font-size: 24px;
+    font-size: var(--font-size-3xl);
 }
 
 /* SEARCH */
@@ -1347,7 +1341,7 @@ function handleError(error, fallback) {
 .search-box span {
     color: var(--muted);
 
-    font-size: 18px;
+    font-size: var(--font-size-xl);
 }
 
 .search-box input {
@@ -1359,7 +1353,7 @@ function handleError(error, fallback) {
     background: transparent;
     color: var(--text);
 
-    font-size: 12px;
+    font-size: var(--font-size-xs);
 }
 
 /* LISTS */
@@ -1429,8 +1423,8 @@ function handleError(error, fallback) {
 
     border-radius: 10px;
 
-    font-size: 10px;
-    font-weight: 900;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
 }
 
 .function-icon {
@@ -1442,7 +1436,7 @@ function handleError(error, fallback) {
     background: rgba(22, 163, 74, 0.1);
     color: var(--green);
 
-    font-size: 15px;
+    font-size: var(--font-size-base);
 }
 
 .function-info {
@@ -1456,7 +1450,7 @@ function handleError(error, fallback) {
 .function-info strong {
     color: var(--text);
 
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     line-height: 1.4;
 }
 
@@ -1465,7 +1459,7 @@ function handleError(error, fallback) {
 
     color: var(--muted);
 
-    font-size: 9px;
+    font-size: var(--font-size-xs);
 }
 
 .function-info p {
@@ -1473,7 +1467,7 @@ function handleError(error, fallback) {
 
     color: var(--secondary);
 
-    font-size: 10px;
+    font-size: var(--font-size-xs);
     line-height: 1.45;
 }
 
@@ -1492,7 +1486,7 @@ function handleError(error, fallback) {
     background: rgba(37, 99, 235, 0.08);
     color: var(--blue);
 
-    font-size: 18px;
+    font-size: var(--font-size-xl);
 }
 
 .remove-btn {
@@ -1511,7 +1505,7 @@ function handleError(error, fallback) {
     background: rgba(220, 38, 38, 0.08);
     color: var(--primary);
 
-    font-size: 18px;
+    font-size: var(--font-size-xl);
 
     cursor: pointer;
 }
@@ -1530,8 +1524,8 @@ function handleError(error, fallback) {
     background: rgba(245, 158, 11, 0.1);
     color: #d97706;
 
-    font-size: 8px;
-    font-weight: 800;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
 }
 
 /* EMPTY */
@@ -1578,7 +1572,7 @@ function handleError(error, fallback) {
 
     color: var(--secondary);
 
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     line-height: 1.6;
 }
 
@@ -1615,7 +1609,7 @@ function handleError(error, fallback) {
 .empty-permission strong {
     color: var(--text);
 
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .empty-permission p {
@@ -1623,7 +1617,7 @@ function handleError(error, fallback) {
 
     margin: 4px 0 0;
 
-    font-size: 10px;
+    font-size: var(--font-size-xs);
     line-height: 1.5;
 }
 
@@ -1634,7 +1628,7 @@ function handleError(error, fallback) {
 
     text-align: center;
 
-    font-size: 12px;
+    font-size: var(--font-size-xs);
 }
 
 /* LOADING */
@@ -1650,7 +1644,7 @@ function handleError(error, fallback) {
 
     color: var(--secondary);
 
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .spinner {

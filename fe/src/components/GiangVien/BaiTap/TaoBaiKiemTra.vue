@@ -285,17 +285,23 @@
             <strong>Mẫu nội dung Word / PDF:</strong>
 
             <pre>Câu 1: HTML viết tắt của từ gì?
-A. HyperText Markup Language
+*A. HyperText Markup Language
 B. HighText Machine Language
 C. Home Text Markup Language
 D. Hyper Transfer Main Link
-Đáp án: A
 Điểm: 1
 
 Câu 2: Trình bày tác dụng của HTTPS.
 Loại: Tự luận
 Đáp án mẫu: HTTPS dùng TLS để bảo vệ dữ liệu.
 Điểm: 2</pre>
+
+            <p>
+              Đánh dấu một đáp án đúng bằng <code>*</code> trước chữ cái, ví dụ
+              <code>*A.</code> hoặc <code>*A)</code>. File cũ dùng dòng
+              <code>Đáp án: A</code> vẫn được hỗ trợ; nếu dùng cả hai cách,
+              đáp án phải trùng nhau.
+            </p>
 
             <strong>Mẫu Excel:</strong>
 
@@ -1031,7 +1037,7 @@ onMounted(loadQuestions)
   padding: 28px;
   background: #f5f7fb;
   color: #172033;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-family-base);
 }
 
 .heading,
@@ -1050,24 +1056,24 @@ onMounted(loadQuestions)
 .eyebrow {
   color: #2563eb;
   letter-spacing: 1px;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 h1 {
-  font-size: 28px;
+  font-size: var(--font-size-4xl);
   margin: 8px 0;
 }
 
 h2 {
-  font-size: 18px;
+  font-size: var(--font-size-xl);
   margin: 0 0 19px;
 }
 
 .heading p,
 .hint {
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.8;
 }
 
@@ -1089,12 +1095,12 @@ h2 {
 }
 
 .stats span {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: #64748b;
 }
 
 .stats strong {
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
 }
 
 .tabs {
@@ -1111,7 +1117,7 @@ h2 {
   background: #fff;
   color: #475569;
   cursor: pointer;
-  font-weight: 750;
+  font-weight: var(--font-weight-bold);
 }
 
 .tabs .active,
@@ -1146,8 +1152,8 @@ h2 {
 label {
   display: block;
   margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .field textarea,
@@ -1163,7 +1169,7 @@ label {
   background: #fff;
   color: #172033;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .choice-type {
@@ -1214,8 +1220,8 @@ label {
   border-radius: 9px;
   padding: 10px 14px;
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .btn:disabled {
@@ -1250,7 +1256,7 @@ label {
   padding: 13px;
   margin-bottom: 15px;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .alert.bad {
@@ -1275,12 +1281,12 @@ label {
 .essay p {
   white-space: pre-wrap;
   line-height: 1.7;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .saved-answer {
   padding: 9px 11px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   border-radius: 7px;
   background: #f8fafc;
   margin-bottom: 6px;
@@ -1299,7 +1305,7 @@ label {
   padding: 11px;
   background: #f8fafc;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .upload {
@@ -1314,7 +1320,7 @@ label {
 .format-note {
   margin-top: 20px;
   color: #475569;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 

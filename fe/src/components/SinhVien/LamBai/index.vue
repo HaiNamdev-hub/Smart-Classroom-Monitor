@@ -795,15 +795,15 @@ onBeforeUnmount(() => {
   display: block;
   margin-bottom: 6px;
   color: #64748b;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1.5px;
 }
 
 .exam-title h1 {
   margin: 0;
   font-size: 30px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .header-right {
@@ -821,8 +821,8 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   background: #f0fdf4;
   color: #15803d;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
 }
 
 .status-dot,
@@ -842,7 +842,7 @@ onBeforeUnmount(() => {
   background: #ffffff;
   text-align: center;
   font-size: 19px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .timer.danger {
@@ -878,12 +878,12 @@ onBeforeUnmount(() => {
   display: block;
   margin-bottom: 5px;
   color: #718096;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .exam-info strong {
-  font-size: 15px;
+  font-size: var(--font-size-base);
 }
 
 .warning-text {
@@ -922,12 +922,12 @@ onBeforeUnmount(() => {
 
 .question-number {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .question-total {
   color: #94a3b8;
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .question-score {
@@ -935,14 +935,14 @@ onBeforeUnmount(() => {
   border-radius: 20px;
   background: #eef2ff;
   color: #4f46e5;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
 }
 
 .question-content {
   margin-bottom: 28px;
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
   line-height: 1.6;
 }
 
@@ -990,7 +990,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   border-radius: 9px;
   background: #f1f5f9;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .answer-item.selected .answer-letter {
@@ -1039,7 +1039,7 @@ onBeforeUnmount(() => {
   border: none;
   border-radius: 10px;
   cursor: pointer;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .nav-btn.primary {
@@ -1070,7 +1070,7 @@ onBeforeUnmount(() => {
 
 .question-sidebar h3 {
   margin: 0 0 14px;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 .legend {
@@ -1079,7 +1079,7 @@ onBeforeUnmount(() => {
   gap: 14px;
   margin-bottom: 20px;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .legend span {
@@ -1113,7 +1113,7 @@ onBeforeUnmount(() => {
   background: #ffffff;
   color: #475569;
   cursor: pointer;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .question-button.answered {
@@ -1139,7 +1139,7 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .progress-bar {
@@ -1172,14 +1172,14 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 7px;
   color: #15803d;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
 }
 
 .monitor-box p {
   margin: 8px 0 0;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.5;
 }
 
@@ -1189,7 +1189,7 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   background: #fff7ed;
   color: #c2410c;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1204,8 +1204,8 @@ onBeforeUnmount(() => {
   background: #dc2626;
   color: #ffffff;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1233,12 +1233,12 @@ onBeforeUnmount(() => {
 }
 
 .warning-toast strong {
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .warning-toast p {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.5;
 }
 
@@ -1248,7 +1248,7 @@ onBeforeUnmount(() => {
   background: transparent;
   color: #9a3412;
   cursor: pointer;
-  font-size: 20px;
+  font-size: var(--font-size-2xl);
 }
 
 
@@ -1284,7 +1284,7 @@ onBeforeUnmount(() => {
   background: #dcfce7;
   color: #16a34a;
   font-size: 25px;
-  font-weight: 900;
+  font-weight: var(--font-weight-bold);
 }
 
 .submit-modal h2 {
@@ -1301,11 +1301,11 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: #fff7ed;
   color: #c2410c;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .submit-note {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .modal-actions {
@@ -1320,7 +1320,7 @@ onBeforeUnmount(() => {
   padding: 12px;
   border-radius: 10px;
   cursor: pointer;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .cancel-btn {

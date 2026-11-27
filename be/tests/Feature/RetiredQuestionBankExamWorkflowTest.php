@@ -201,6 +201,177 @@ class RetiredQuestionBankExamWorkflowTest extends TestCase
         }
     }
 
+    public function test_docx_import_uses_starred_answers_without_persisting_marker(): void
+    {
+        [$teacherId, $classId] = $this->teacherAndClass();
+        $examId = $this->createImportExam($teacherId, $classId);
+        Sanctum::actingAs(NguoiDung::findOrFail($teacherId));
+
+        $upload = $this->docxUpload([
+            'Câu 1: HTML là gì?',
+            '* A. HyperText Markup Language',
+            'B. HighText Machine Language',
+            'C. Home Tool Markup Language',
+            'D. Hyper Transfer Main Link',
+            'Đáp án: A',
+            'Điểm: 1',
+            'Câu 2: CSS dùng làm gì?',
+            'A) Lưu dữ liệu',
+            'B) Chạy Backend',
+            '*C) Định dạng giao diện',
+            'D) Quản lý Server',
+            'Điểm: 1',
+        ]);
+
+        try {
+            $preview = $this->postJson("/api/giang-vien/bai-tap/{$examId}/cau-hoi/import-preview", ['file' => $upload])
+                ->assertOk()
+                ->assertJsonPath('data.0.dap_an_dung_index', 0)
+                ->assertJsonPath('data.1.dap_an_dung_index', 2)
+                ->assertJsonPath('data.0.dap_an.0', 'HyperText Markup Language')
+                ->assertJsonPath('data.1.dap_an.2', 'Định dạng giao diện');
+
+            $this->postJson("/api/giang-vien/bai-tap/{$examId}/cau-hoi/import-save", [
+                'questions' => $preview->json('data'),
+            ])->assertCreated();
+
+            $this->assertDatabaseHas('dap_an', [
+                'cau_hoi_id' => DB::table('cau_hoi')->where('bai_tap_id', $examId)->orderBy('id')->value('id'),
+                'noi_dung' => 'HyperText Markup Language',
+                'la_dap_an_dung' => true,
+            ]);
+            $this->assertDatabaseMissing('dap_an', [
+                'cau_hoi_id' => DB::table('cau_hoi')->where('bai_tap_id', $examId)->orderBy('id')->value('id'),
+                'noi_dung' => '* HyperText Markup Language',
+            ]);
+        } finally {
+            @unlink($upload->getPathname());
+        }
+    }
+
+    public function test_docx_import_rejects_multiple_markers_and_conflicting_legacy_answer(): void
+    {
+        [$teacherId, $classId] = $this->teacherAndClass();
+        $examId = $this->createImportExam($teacherId, $classId);
+        Sanctum::actingAs(NguoiDung::findOrFail($teacherId));
+
+        foreach ([
+            [
+                'Câu 1: Multiple markers', '*A. First', '*B. Second', 'C. Third', 'D. Fourth', 'Điểm: 1',
+            ],
+            [
+                'Câu 1: Conflicting markers', '*A. First', 'B. Second', 'C. Third', 'D. Fourth', 'Đáp án: B', 'Điểm: 1',
+            ],
+        ] as $lines) {
+            $upload = $this->docxUpload($lines);
+            try {
+                $response = $this->postJson("/api/giang-vien/bai-tap/{$examId}/cau-hoi/import-preview", ['file' => $upload])
+                    ->assertUnprocessable();
+                $this->assertStringContainsString('*', $response->json('message'));
+            } finally {
+                @unlink($upload->getPathname());
+            }
+        }
+    }
+
+    public function test_pdf_import_reads_starred_option_with_parenthesis_and_wrapped_text(): void
+    {
+        [$teacherId, $classId] = $this->teacherAndClass();
+        $examId = $this->createImportExam($teacherId, $classId);
+        Sanctum::actingAs(NguoiDung::findOrFail($teacherId));
+
+        $lines = [
+            'Câu 1: Choose the correct answer',
+            'A) First option',
+            '* B) Correct option',
+            'C) Third option',
+            'D) Fourth option',
+            'Điểm: 1',
+        ];
+        $path = tempnam(sys_get_temp_dir(), 'exam-import-') . '.pdf';
+        file_put_contents($path, $this->minimalPdf($lines));
+        $upload = new UploadedFile($path, 'questions.pdf', 'application/pdf', null, true);
+
+        try {
+            $this->postJson("/api/giang-vien/bai-tap/{$examId}/cau-hoi/import-preview", ['file' => $upload])
+                ->assertOk()
+                ->assertJsonPath('data.0.dap_an_dung_index', 1)
+                ->assertJsonPath('data.0.dap_an.1', 'Correct option');
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    private function createImportExam(int $teacherId, int $classId): int
+    {
+        $start = Carbon::now('Asia/Ho_Chi_Minh')->addHour();
+        return (int) DB::table('bai_tap')->insertGetId([
+            'lop_hoc_id' => $classId,
+            'nguoi_tao_id' => $teacherId,
+            'tieu_de' => 'Question import marker test',
+            'mo_ta' => null,
+            'thoi_gian_bat_dau' => $start->format('Y-m-d H:i:s'),
+            'thoi_gian_ket_thuc' => $start->copy()->addHour()->format('Y-m-d H:i:s'),
+            'han_nop' => $start->copy()->addHour()->format('Y-m-d H:i:s'),
+            'cho_phep_nop_tre' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function docxUpload(array $lines): UploadedFile
+    {
+        $word = new PhpWord();
+        $section = $word->addSection();
+        foreach ($lines as $line) {
+            $section->addText($line);
+        }
+        $path = tempnam(sys_get_temp_dir(), 'exam-import-') . '.docx';
+        WordFactory::createWriter($word, 'Word2007')->save($path);
+
+        return new UploadedFile(
+            $path,
+            'questions.docx',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            null,
+            true
+        );
+    }
+
+    private function minimalPdf(array $lines): string
+    {
+        $stream = "BT\n/F1 12 Tf\n50 750 Td\n";
+        foreach ($lines as $line) {
+            $safe = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $line);
+            $stream .= "(" . $safe . ") Tj\n0 -16 Td\n";
+        }
+        $stream .= "ET\n";
+
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+            '<< /Length ' . strlen($stream) . " >>\nstream\n" . $stream . "endstream",
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [0];
+        foreach ($objects as $index => $object) {
+            $offsets[] = strlen($pdf);
+            $pdf .= ($index + 1) . " 0 obj\n" . $object . "\nendobj\n";
+        }
+
+        $xref = strlen($pdf);
+        $pdf .= "xref\n0 " . (count($objects) + 1) . "\n0000000000 65535 f \n";
+        foreach (array_slice($offsets, 1) as $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset);
+        }
+        $pdf .= "trailer\n<< /Size " . (count($objects) + 1) . " /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF";
+
+        return $pdf;
+    }
+
     private function teacherAndClass(): array
     {
         $teacherId = $this->user('giang_vien', 'teacher');

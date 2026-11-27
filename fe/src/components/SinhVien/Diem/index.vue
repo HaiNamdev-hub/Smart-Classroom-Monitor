@@ -1216,7 +1216,7 @@ onMounted(() => {
 
   font-size: 30px;
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 
   letter-spacing: -0.5px;
 }
@@ -1227,7 +1227,7 @@ onMounted(() => {
 
   color: #64748b;
 
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 
@@ -1405,7 +1405,7 @@ onMounted(() => {
 .stat-content span {
   color: #64748b;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1414,7 +1414,7 @@ onMounted(() => {
 
   font-size: 23px;
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1490,7 +1490,7 @@ onMounted(() => {
 
   background: transparent;
 
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 
@@ -1666,9 +1666,9 @@ onMounted(() => {
 
   border-radius: 999px;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1709,9 +1709,9 @@ onMounted(() => {
 .class-name {
   color: #2563eb;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1723,11 +1723,11 @@ onMounted(() => {
 
   color: #0f172a;
 
-  font-size: 18px;
+  font-size: var(--font-size-xl);
 
   line-height: 1.35;
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1738,7 +1738,7 @@ onMounted(() => {
 
   color: #64748b;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 
   line-height: 1.6;
 
@@ -1805,7 +1805,7 @@ onMounted(() => {
 
   line-height: 1;
 
-  font-weight: 900;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1814,7 +1814,7 @@ onMounted(() => {
 
   color: #94a3b8;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1830,14 +1830,14 @@ onMounted(() => {
 .score-detail span {
   color: #94a3b8;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 
 .score-detail strong {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1938,7 +1938,7 @@ onMounted(() => {
 .info-row span {
   color: #94a3b8;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1947,9 +1947,9 @@ onMounted(() => {
 
   color: #334155;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 
   white-space: nowrap;
 
@@ -2001,9 +2001,9 @@ onMounted(() => {
 
 
 .comment-title span {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -2013,7 +2013,7 @@ onMounted(() => {
 
   color: #475569;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 
   line-height: 1.6;
 }
@@ -2031,7 +2031,7 @@ onMounted(() => {
 
   background: #f8fafc;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -2068,9 +2068,9 @@ onMounted(() => {
 
   background: #eff6ff;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 
   cursor: pointer;
 
@@ -2183,16 +2183,16 @@ onMounted(() => {
 
   background: #fef2f2;
 
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
 .state-box strong {
   color: #0f172a;
 
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 
@@ -2202,7 +2202,7 @@ onMounted(() => {
 
   color: #64748b;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 

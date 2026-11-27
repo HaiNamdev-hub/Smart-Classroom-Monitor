@@ -12,6 +12,34 @@
   </svg>
 
   <svg
+    v-else-if="name === 'building'"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+  >
+    <path d="M3 21h18M5 21V5l7-3 7 3v16M9 8h1m4 0h1M9 12h1m4 0h1M10 21v-5h4v5" />
+  </svg>
+
+  <svg
+    v-else-if="name === 'graduation'"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+  >
+    <path d="m2 9 10-5 10 5-10 5L2 9Z" />
+    <path d="M6 11v5c3.5 3 8.5 3 12 0v-5M22 9v6" />
+  </svg>
+
+  <svg
+    v-else-if="name === 'school'"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+  >
+    <path d="M3 21V8l9-5 9 5v13M2 21h20M8 21v-6h8v6M7 10h.01M12 10h.01M17 10h.01" />
+  </svg>
+
+  <svg
     v-else-if="name === 'users'"
     viewBox="0 0 24 24"
     fill="none"

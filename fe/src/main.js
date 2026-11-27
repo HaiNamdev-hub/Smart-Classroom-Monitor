@@ -5,6 +5,7 @@ import './services/reverb'
 
 // Bootstrap CSS
 import "bootstrap/dist/css/bootstrap.min.css"
+import "./styles/typography.css"
 
 import axios from "axios"
 

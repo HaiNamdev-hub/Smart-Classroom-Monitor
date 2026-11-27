@@ -19,6 +19,10 @@
         <input v-model="selectedMode" type="radio" name="exam-mode" :value="LAB" :disabled="locked || saving" />
         <span><strong>Thi tại phòng máy</strong><small>Không yêu cầu camera. Bảo vệ bài thi, ghi nhận rời tab và autosave vẫn hoạt động.</small></span>
       </label>
+      <label class="mode-option" :class="{ selected: selectedMode === HYBRID }">
+        <input v-model="selectedMode" type="radio" name="exam-mode" :value="HYBRID" :disabled="locked || saving" />
+        <span><strong>Thi kết hợp PC + Laptop</strong><small>Mỗi Sinh viên tự chọn Laptop (camera AI/WebRTC bắt buộc) hoặc PC phòng máy (không yêu cầu camera) trước khi bắt đầu. Không cần phân công từng Sinh viên.</small></span>
+      </label>
       <div class="mode-actions">
         <p v-if="locked" class="locked-reason">{{ lockedReason || 'Không thể đổi sau khi đã có lượt làm hoặc bài nộp.' }}</p>
         <button v-else type="button" class="save-mode" :disabled="saving || !dirty" @click="save">
@@ -38,6 +42,7 @@ import api from '../../../services/api'
 const props = defineProps({ baiTapId: { type: [String, Number], required: true } })
 const ONLINE = 'ONLINE_CAMERA_REQUIRED'
 const LAB = 'LAB_NO_CAMERA'
+const HYBRID = 'HYBRID_PC_LAPTOP'
 const loading = ref(false)
 const saving = ref(false)
 const selectedMode = ref(ONLINE)
@@ -53,7 +58,7 @@ async function load() {
   error.value = ''
   try {
     const { data } = await api.get(`/giang-vien/bai-tap/${encodeURIComponent(props.baiTapId)}/hinh-thuc-kiem-tra`)
-    const mode = data?.data?.hinh_thuc === LAB ? LAB : ONLINE
+    const mode = [LAB, HYBRID].includes(data?.data?.hinh_thuc) ? data.data.hinh_thuc : ONLINE
     selectedMode.value = savedMode.value = mode
     locked.value = Boolean(data?.data?.co_the_chinh_sua === false)
     lockedReason.value = data?.data?.ly_do_khoa || ''
@@ -87,5 +92,5 @@ watch(() => props.baiTapId, load, { immediate: true })
 
 <style scoped>
 .exam-mode-panel{margin:18px 0;padding:20px;border:1px solid rgba(148,163,184,.22);border-radius:16px;background:linear-gradient(145deg,#172033,#111827);color:#e5e7eb;box-shadow:0 12px 28px rgba(0,0,0,.2)}
-.panel-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.eyebrow{font-size:11px;letter-spacing:.12em;color:#60a5fa;font-weight:700}.panel-heading h2{margin:5px 0;font-size:20px;color:#f8fafc}.panel-heading p,.mode-option small{margin:0;color:#9ca3af;font-size:13px;line-height:1.5}.mode-state{padding:6px 10px;border-radius:999px;background:#123b2c;color:#86efac;font-size:12px;white-space:nowrap}.mode-state.locked{background:#3b2c12;color:#fcd34d}.mode-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.mode-option{display:flex;gap:12px;align-items:flex-start;padding:15px;border:1px solid #374151;border-radius:12px;background:#1f2937;cursor:pointer}.mode-option.selected{border-color:#3b82f6;background:#172d4a}.mode-option input{margin-top:4px;accent-color:#3b82f6}.mode-option span{display:grid;gap:6px}.mode-option strong{color:#f9fafb}.mode-actions{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center}.save-mode{border:0;border-radius:9px;padding:10px 16px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer}.save-mode:disabled{opacity:.45;cursor:not-allowed}.locked-reason,.mode-error,.mode-success{font-size:13px}.locked-reason,.mode-error{color:#fca5a5}.mode-success{color:#86efac}.mode-message{padding:18px;color:#9ca3af}@media(max-width:700px){.mode-options{grid-template-columns:1fr}.mode-actions{grid-column:auto}.panel-heading{flex-direction:column}}
+.panel-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.eyebrow{font-size: var(--font-size-xs);letter-spacing:.12em;color:#60a5fa;font-weight: var(--font-weight-bold)}.panel-heading h2{margin:5px 0;font-size: var(--font-size-2xl);color:#f8fafc}.panel-heading p,.mode-option small{margin:0;color:#9ca3af;font-size: var(--font-size-sm);line-height:1.5}.mode-state{padding:6px 10px;border-radius:999px;background:#123b2c;color:#86efac;font-size: var(--font-size-xs);white-space:nowrap}.mode-state.locked{background:#3b2c12;color:#fcd34d}.mode-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.mode-option{display:flex;gap:12px;align-items:flex-start;padding:15px;border:1px solid #374151;border-radius:12px;background:#1f2937;cursor:pointer}.mode-option.selected{border-color:#3b82f6;background:#172d4a}.mode-option input{margin-top:4px;accent-color:#3b82f6}.mode-option span{display:grid;gap:6px}.mode-option strong{color:#f9fafb}.mode-actions{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center}.save-mode{border:0;border-radius:9px;padding:10px 16px;background:#2563eb;color:#fff;font-weight: var(--font-weight-bold);cursor:pointer}.save-mode:disabled{opacity:.45;cursor:not-allowed}.locked-reason,.mode-error,.mode-success{font-size: var(--font-size-sm)}.locked-reason,.mode-error{color:#fca5a5}.mode-success{color:#86efac}.mode-message{padding:18px;color:#9ca3af}@media(max-width:700px){.mode-options{grid-template-columns:1fr}.mode-actions{grid-column:auto}.panel-heading{flex-direction:column}}
 </style>

@@ -633,7 +633,7 @@ async function dangNhap() {
   background: #fff;
   color: #19233c;
 
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-family-base);
   line-height: 1.5;
 }
 
@@ -706,12 +706,12 @@ async function dangNhap() {
 
 .brand-name {
   font-size: 19px;
-  font-weight: 650;
+  font-weight: var(--font-weight-semibold);
 }
 
 .brand-name span {
   display: block;
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   letter-spacing: 4px;
   color: #b8c9fb;
   margin-top: 2px;
@@ -731,8 +731,8 @@ async function dangNhap() {
   align-items: center;
   gap: 9px;
 
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 
   letter-spacing: 1.6px;
   color: #c8d5ff;
@@ -752,13 +752,13 @@ async function dangNhap() {
   letter-spacing: -1.5px;
 
   margin: 23px 0 18px;
-  font-weight: 650;
+  font-weight: var(--font-weight-semibold);
 }
 
 .intro-description {
   max-width: 395px;
   color: #c2cfee;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   line-height: 1.85;
   margin: 0;
 }
@@ -789,13 +789,13 @@ async function dangNhap() {
 
   padding: 10px 15px;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   border-bottom: 1px solid #e4e9f4;
 }
 
 .window-dots {
   color: #b0c0e1;
-  font-size: 8px;
+  font-size: var(--font-size-xs);
   letter-spacing: 2px;
 }
 
@@ -847,7 +847,7 @@ async function dangNhap() {
 
 .illustration-heading strong {
   display: block;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .illustration-heading small {
@@ -972,13 +972,13 @@ async function dangNhap() {
 
 .floating-note strong {
   display: block;
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 .floating-note small {
   display: block;
   margin-top: 2px;
-  font-size: 8px;
+  font-size: var(--font-size-xs);
   color: #8791a5;
 }
 
@@ -989,12 +989,12 @@ async function dangNhap() {
 
   padding-top: 8px;
   color: #d1dcff;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .intro-footer {
   margin: 0;
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   color: #9eafe1;
   letter-spacing: .5px;
 }
@@ -1014,7 +1014,7 @@ async function dangNhap() {
 
 .platform-label {
   text-align: right;
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   letter-spacing: 1.7px;
   color: #8b93a5;
 }
@@ -1050,13 +1050,13 @@ async function dangNhap() {
   font-size: clamp(25px, 2.4vw, 32px);
   letter-spacing: -.8px;
   line-height: 1.3;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .form-description {
   margin: 0;
   color: #82899a;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .login-form {
@@ -1070,8 +1070,8 @@ async function dangNhap() {
 
 .field-group label {
   display: block;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   margin-bottom: 8px;
 }
 
@@ -1104,7 +1104,7 @@ async function dangNhap() {
   color: #25314e;
   background: #fcfdff;
 
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   transition: border-color .15s, box-shadow .15s;
 }
 
@@ -1148,7 +1148,7 @@ async function dangNhap() {
   gap: 12px;
 
   margin: 2px 0 25px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .remember-label {
@@ -1172,7 +1172,7 @@ async function dangNhap() {
   background: transparent;
   color: var(--blue);
   padding: 5px 0;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .text-button:hover {
@@ -1195,8 +1195,8 @@ async function dangNhap() {
   background: var(--blue);
   color: #fff;
 
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 
   box-shadow: 0 5px 12px #315de522;
   transition: background .15s;
@@ -1236,7 +1236,7 @@ async function dangNhap() {
   margin: 0 0 16px;
   padding: 12px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .login-feedback.error {
@@ -1255,7 +1255,7 @@ async function dangNhap() {
   background: #f0f4ff;
   color: #45609e;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 /* FOOTER */
@@ -1273,19 +1273,19 @@ async function dangNhap() {
 }
 
 .account-note > span {
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 .account-note p {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.9;
 }
 
 .form-footer {
   color: #a1a8b6;
   text-align: center;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 /* ==========================================
@@ -1326,7 +1326,7 @@ async function dangNhap() {
 
   .platform-label {
     text-align: center;
-    font-size: 8px;
+    font-size: var(--font-size-xs);
   }
 
   .login-content {

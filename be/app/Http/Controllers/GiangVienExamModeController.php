@@ -26,7 +26,7 @@ class GiangVienExamModeController extends Controller
             'bai_tap_id' => $assignment->id,
             'hinh_thuc' => $mode,
             'ten_hinh_thuc' => $this->label($mode),
-            'yeu_cau_camera' => $mode === ExamMode::ONLINE_CAMERA_REQUIRED,
+            'yeu_cau_camera' => ExamMode::requiresCamera($baiTapId),
             'co_the_chinh_sua' => $lockReason === null,
             'ly_do_khoa' => $lockReason,
         ]]);
@@ -35,7 +35,7 @@ class GiangVienExamModeController extends Controller
     public function update(Request $request, int $baiTapId): JsonResponse
     {
         $data = $request->validate([
-            'hinh_thuc' => ['required', 'string', Rule::in([ExamMode::ONLINE_CAMERA_REQUIRED, ExamMode::LAB_NO_CAMERA])],
+            'hinh_thuc' => ['required', 'string', Rule::in([ExamMode::ONLINE_CAMERA_REQUIRED, ExamMode::LAB_NO_CAMERA, ExamMode::HYBRID_PC_LAPTOP])],
         ]);
 
         if (!Schema::hasTable('bai_tap_hinh_thuc_kiem_tra')) {
@@ -66,7 +66,7 @@ class GiangVienExamModeController extends Controller
             'bai_tap_id' => $baiTapId,
             'hinh_thuc' => $result,
             'ten_hinh_thuc' => $this->label($result),
-            'yeu_cau_camera' => $result === ExamMode::ONLINE_CAMERA_REQUIRED,
+            'yeu_cau_camera' => ExamMode::requiresCamera($baiTapId),
             'co_the_chinh_sua' => true,
             'ly_do_khoa' => null,
         ]]);
@@ -98,8 +98,10 @@ class GiangVienExamModeController extends Controller
 
     private function label(string $mode): string
     {
-        return $mode === ExamMode::LAB_NO_CAMERA
-            ? 'Thi tại phòng máy — Không yêu cầu camera'
-            : 'Thi trực tuyến — Camera AI bắt buộc';
+        return match ($mode) {
+            ExamMode::LAB_NO_CAMERA => 'Thi tại phòng máy — Không yêu cầu camera',
+            ExamMode::HYBRID_PC_LAPTOP => 'Thi kết hợp PC + Laptop',
+            default => 'Thi trực tuyến — Camera AI bắt buộc',
+        };
     }
 }

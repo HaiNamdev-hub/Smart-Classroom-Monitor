@@ -239,13 +239,13 @@ onBeforeUnmount(() => {
 
 .alerts-header h2 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: var(--font-size-xl);
 }
 
 .alerts-header p {
   margin: 0;
   color: #94a3b8;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.6;
 }
 
@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
   border-radius: 9px;
   background: #2563eb;
   color: #fff;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -284,7 +284,7 @@ onBeforeUnmount(() => {
 
 .alert-stats span {
   color: #94a3b8;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .alert-stats strong {
@@ -335,7 +335,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   color: #fca5a5;
   background: rgba(220, 38, 38, .15);
-  font-size: 20px;
+  font-size: var(--font-size-2xl);
 }
 
 .phone-icon {
@@ -348,17 +348,17 @@ onBeforeUnmount(() => {
 }
 
 .alert-info>strong {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: #fca5a5;
 }
 
 .alert-info p {
   margin: 9px 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .alert-info small {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: #94a3b8;
 }
 
@@ -370,14 +370,14 @@ onBeforeUnmount(() => {
 }
 
 .counters span {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   border-radius: 7px;
   background: #252930;
   padding: 6px 9px;
 }
 
 .alert-time {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: #94a3b8;
   white-space: nowrap;
 }
@@ -387,8 +387,8 @@ onBeforeUnmount(() => {
   margin-top: 12px;
   padding: 7px 10px;
   border-radius: 8px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .locked {
@@ -409,12 +409,12 @@ onBeforeUnmount(() => {
   border-top: 1px solid #35383e;
   padding-top: 14px;
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .note {
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.6;
 }
 
@@ -430,12 +430,12 @@ onBeforeUnmount(() => {
 }
 
 .empty-box h3 {
-  font-size: 15px;
+  font-size: var(--font-size-base);
   color: #fff;
 }
 
 .empty-box p {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .error-box {
@@ -448,7 +448,7 @@ onBeforeUnmount(() => {
   background: rgba(220, 38, 38, .12);
   border-radius: 10px;
   color: #fca5a5;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 @media(max-width:1050px) {

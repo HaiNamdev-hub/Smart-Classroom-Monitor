@@ -945,7 +945,7 @@ onBeforeUnmount(() => {
   padding: 28px;
   background: #f5f7fb;
   color: #172033;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-family-base);
 }
 
 .page-header {
@@ -958,21 +958,21 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1px;
 }
 
 .page-header h1 {
   margin: 8px 0;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-bold);
 }
 
 .page-header p {
   margin: 0;
   color: #64748b;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .primary-button,
@@ -982,8 +982,8 @@ onBeforeUnmount(() => {
   justify-content: center;
   padding: 11px 17px;
   border-radius: 10px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1024,8 +1024,8 @@ button:disabled {
   display: block;
   margin-bottom: 8px;
   color: #64748b;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .field select,
@@ -1042,7 +1042,7 @@ button:disabled {
   background: #fff;
   color: #172033;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   outline: none;
 }
 
@@ -1057,8 +1057,8 @@ button:disabled {
 .back-link {
   margin-bottom: 12px;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1088,8 +1088,8 @@ button:disabled {
   width: 43px;
   height: 43px;
   border-radius: 12px;
-  font-size: 11px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .summary-card>div:last-child {
@@ -1100,19 +1100,19 @@ button:disabled {
 }
 
 .summary-card span {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: #64748b;
 }
 
 .summary-card strong {
   color: #172033;
   font-size: 25px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .summary-card small {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .blue {
@@ -1153,13 +1153,13 @@ button:disabled {
 .panel-heading h2 {
   margin: 0 0 6px;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .panel-heading p {
   margin: 0;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .count-tag {
@@ -1167,8 +1167,8 @@ button:disabled {
   border-radius: 999px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -1202,7 +1202,7 @@ button:disabled {
   outline: 0;
   background: transparent;
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .toolbar select {
@@ -1227,7 +1227,7 @@ button:disabled {
 
 .submission-table th {
   padding: 15px 18px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: #64748b;
   letter-spacing: 0.3px;
 }
@@ -1235,7 +1235,7 @@ button:disabled {
 .submission-table td {
   padding: 16px 18px;
   border-top: 1px solid #f1f5f9;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .submission-table tbody tr:hover {
@@ -1257,8 +1257,8 @@ button:disabled {
   border-radius: 10px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .student-cell>div {
@@ -1274,7 +1274,7 @@ button:disabled {
 .student-cell small,
 .muted {
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .status-pill,
@@ -1282,8 +1282,8 @@ button:disabled {
   display: inline-flex;
   padding: 7px 10px;
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .on-time {
@@ -1308,8 +1308,8 @@ button:disabled {
 
 .file-link {
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
 }
 
@@ -1319,8 +1319,8 @@ button:disabled {
   border-radius: 9px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1336,7 +1336,7 @@ button:disabled {
   padding: 17px 22px;
   border-top: 1px solid #e5e7eb;
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .empty-state {
@@ -1351,17 +1351,17 @@ button:disabled {
 }
 
 .empty-icon {
-  font-size: 32px;
+  font-size: var(--font-size-5xl);
 }
 
 .empty-state strong {
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .empty-state p {
   margin: 0;
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .spinner {
@@ -1380,14 +1380,14 @@ button:disabled {
   margin: 0 22px 16px;
   padding: 13px 15px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .message button {
   border: 0;
   background: transparent;
   color: inherit;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1440,7 +1440,7 @@ button:disabled {
 .modal-header p {
   margin: 0;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .close-btn {
@@ -1477,12 +1477,12 @@ button:disabled {
 
 .assignment-summary small {
   color: #64748b;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .assignment-summary strong,
 .assignment-summary span {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .form-field {
@@ -1492,8 +1492,8 @@ button:disabled {
 .form-field label {
   display: block;
   margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .form-field textarea {
@@ -1505,7 +1505,7 @@ button:disabled {
   border-radius: 9px;
   background: #fef2f2;
   color: #b91c1c;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .modal-footer {
@@ -1641,7 +1641,7 @@ button:disabled {
   border-radius: 11px;
   background: #eff6ff;
   color: #1d4ed8;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .exam-detail-summary p {
@@ -1655,7 +1655,7 @@ button:disabled {
 
 .question-review h3 {
   margin: 12px 0;
-  font-size: 15px;
+  font-size: var(--font-size-base);
 }
 
 .review-question {
@@ -1671,11 +1671,11 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .review-question p {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
@@ -1685,7 +1685,7 @@ button:disabled {
   margin: 6px 0;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.5;
 }
 
@@ -1702,7 +1702,7 @@ button:disabled {
 .review-option strong,
 .review-option em {
   margin-left: 8px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .correct-answer {
@@ -1719,7 +1719,7 @@ button:disabled {
   padding: 14px;
   background: #f1f5f9;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 

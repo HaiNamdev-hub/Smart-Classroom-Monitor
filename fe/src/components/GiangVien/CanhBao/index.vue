@@ -1438,7 +1438,7 @@ onBeforeUnmount(() => {
   padding: 28px;
   background: #f5f7fb;
   color: #172033;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-family-base);
 }
 
 .page-header {
@@ -1452,22 +1452,22 @@ onBeforeUnmount(() => {
 .eyebrow {
   display: block;
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1px;
 }
 
 .page-header h1 {
   margin: 8px 0;
   color: #172033;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-bold);
 }
 
 .page-header p {
   margin: 0;
   color: #64748b;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.7;
 }
 
@@ -1486,8 +1486,8 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 11px 16px;
   border-radius: 10px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -1534,12 +1534,12 @@ button:disabled {
   border-radius: 12px;
   background: #eff6ff;
   color: #1e40af;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .evidence-status-label {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .evidence-panel {
@@ -1559,8 +1559,8 @@ button:disabled {
 
 .camera-view-only {
   color: #b45309;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .status-review {
@@ -1605,8 +1605,8 @@ button:disabled {
   width: 46px;
   height: 46px;
   border-radius: 12px;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .stat-content {
@@ -1618,18 +1618,18 @@ button:disabled {
 
 .stat-content span {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .stat-content strong {
   color: #172033;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .stat-content small {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .blue {
@@ -1672,13 +1672,13 @@ button:disabled {
   margin: 0 0 6px;
   color: #172033;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .panel-heading p {
   margin: 0;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .count-label {
@@ -1686,8 +1686,8 @@ button:disabled {
   border-radius: 999px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -1716,7 +1716,7 @@ button:disabled {
 
 .search-icon {
   color: #94a3b8;
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
 }
 
 .search-box input {
@@ -1727,7 +1727,7 @@ button:disabled {
   outline: 0;
   background: transparent;
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .filter-select {
@@ -1738,7 +1738,7 @@ button:disabled {
   border-radius: 10px;
   background: #fff;
   color: #334155;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   outline: none;
 }
 
@@ -1748,8 +1748,8 @@ button:disabled {
   border-radius: 10px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1773,8 +1773,8 @@ button:disabled {
 .alerts-table th {
   padding: 15px 18px;
   color: #64748b;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.4px;
   white-space: nowrap;
 }
@@ -1782,7 +1782,7 @@ button:disabled {
 .alerts-table td {
   padding: 16px 18px;
   border-top: 1px solid #f1f5f9;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   vertical-align: middle;
 }
 
@@ -1797,7 +1797,7 @@ button:disabled {
 .muted,
 .time-cell {
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .student-cell,
@@ -1817,8 +1817,8 @@ button:disabled {
   border-radius: 10px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .violation-icon {
@@ -1838,13 +1838,13 @@ button:disabled {
 .student-info strong,
 .violation-cell strong {
   color: #172033;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .student-info small,
 .violation-cell small {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .violation-cell small {
@@ -1861,8 +1861,8 @@ button:disabled {
   gap: 7px;
   padding: 8px 11px;
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -1898,8 +1898,8 @@ button:disabled {
 .process-btn {
   padding: 9px 12px;
   border-radius: 9px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -1922,8 +1922,8 @@ button:disabled {
 
 .processed-label {
   color: #16a34a;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .panel-footer {
@@ -1934,7 +1934,7 @@ button:disabled {
   padding: 17px 22px;
   border-top: 1px solid #e5e7eb;
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 /* STATES */
@@ -1954,13 +1954,13 @@ button:disabled {
 }
 
 .state-box strong {
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .state-box p {
   margin: 0;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
@@ -1985,20 +1985,20 @@ button:disabled {
 }
 
 .notice strong {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .notice p {
   margin: 5px 0 0;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .notice button {
   border: none;
   background: transparent;
   color: inherit;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -2035,14 +2035,14 @@ button:disabled {
   border-radius: 50%;
   background: #2563eb;
   color: #fff;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .info-note p {
   margin: 2px 0 0;
   color: #475569;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
@@ -2082,7 +2082,7 @@ button:disabled {
   margin: 8px 0 0;
   color: #172033;
   font-size: 21px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .close-btn {
@@ -2126,7 +2126,7 @@ button:disabled {
 }
 
 .detail-summary strong {
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .detail-grid {
@@ -2144,11 +2144,11 @@ button:disabled {
 .detail-grid small,
 .description-box small {
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .detail-grid strong {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   overflow-wrap: anywhere;
 }
 
@@ -2163,7 +2163,7 @@ button:disabled {
 .description-box p {
   margin: 9px 0 0;
   color: #334155;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.8;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -2197,17 +2197,17 @@ button:disabled {
   background: #f0fdf4;
   color: #16a34a;
   font-size: 25px;
-  font-weight: 900;
+  font-weight: var(--font-weight-bold);
 }
 
 .confirm-modal h2 {
   font-size: 19px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .confirm-modal p {
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.8;
 }
 
@@ -2224,7 +2224,7 @@ button:disabled {
   border-radius: 9px;
   background: #fef2f2;
   color: #b91c1c;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 /* DARK MODE */
@@ -2383,7 +2383,7 @@ button:disabled {
 .lock-reason {
   display: block;
   margin-top: 6px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: #b91c1c;
 }
 
@@ -2405,11 +2405,11 @@ button:disabled {
 
 .camera-detail-stats small {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .camera-detail-stats strong {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
 }
 

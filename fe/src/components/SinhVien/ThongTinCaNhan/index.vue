@@ -993,14 +993,14 @@ onMounted(getThongTinCaNhan)
     margin: 0;
     font-size: 30px;
     line-height: 1.2;
-    font-weight: 800;
+    font-weight: var(--font-weight-bold);
     letter-spacing: -0.5px;
 }
 
 .header-content p {
     margin: 8px 0 0;
     color: #64748b;
-    font-size: 14px;
+    font-size: var(--font-size-md);
 }
 
 /* =====================================================
@@ -1133,7 +1133,7 @@ onMounted(getThongTinCaNhan)
     color: #ffffff;
 
     font-size: 33px;
-    font-weight: 800;
+    font-weight: var(--font-weight-bold);
 
     background:
         linear-gradient(
@@ -1150,7 +1150,7 @@ onMounted(getThongTinCaNhan)
     margin: 0;
 
     font-size: 21px;
-    font-weight: 800;
+    font-weight: var(--font-weight-bold);
 }
 
 .student-code {
@@ -1158,8 +1158,8 @@ onMounted(getThongTinCaNhan)
 
     color: #64748b;
 
-    font-size: 14px;
-    font-weight: 600;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
 }
 
 .role-badge {
@@ -1172,8 +1172,8 @@ onMounted(getThongTinCaNhan)
     color: #2563eb;
     background: #eff6ff;
 
-    font-size: 12px;
-    font-weight: 700;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
 }
 
 /* =====================================================
@@ -1208,7 +1208,7 @@ onMounted(getThongTinCaNhan)
 
     color: #475569;
 
-    font-size: 13px;
+    font-size: var(--font-size-sm);
 }
 
 .quick-row span {
@@ -1276,8 +1276,8 @@ onMounted(getThongTinCaNhan)
     color: #ffffff;
     background: #2563eb;
 
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
 
     cursor: pointer;
 
@@ -1351,7 +1351,7 @@ onMounted(getThongTinCaNhan)
     margin: 0;
 
     font-size: 17px;
-    font-weight: 800;
+    font-weight: var(--font-weight-bold);
 }
 
 .panel-title p {
@@ -1359,7 +1359,7 @@ onMounted(getThongTinCaNhan)
 
     color: #94a3b8;
 
-    font-size: 12px;
+    font-size: var(--font-size-xs);
 }
 
 /* =====================================================
@@ -1386,8 +1386,8 @@ onMounted(getThongTinCaNhan)
 .form-group label {
     color: #475569;
 
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
 }
 
 .readonly-field {
@@ -1409,7 +1409,7 @@ onMounted(getThongTinCaNhan)
     color: #1e293b;
     background: #f8fafc;
 
-    font-size: 14px;
+    font-size: var(--font-size-md);
 
     overflow-wrap: anywhere;
 }
@@ -1457,7 +1457,7 @@ onMounted(getThongTinCaNhan)
 
     color: #1e3a8a;
 
-    font-size: 13px;
+    font-size: var(--font-size-sm);
 }
 
 .note-box p {
@@ -1465,7 +1465,7 @@ onMounted(getThongTinCaNhan)
 
     color: #475569;
 
-    font-size: 13px;
+    font-size: var(--font-size-sm);
     line-height: 1.55;
 }
 
@@ -1559,7 +1559,7 @@ onMounted(getThongTinCaNhan)
     color: #0f172a;
 
     font-size: 19px;
-    font-weight: 800;
+    font-weight: var(--font-weight-bold);
 }
 
 .modal-header p {
@@ -1567,7 +1567,7 @@ onMounted(getThongTinCaNhan)
 
     color: #64748b;
 
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     line-height: 1.5;
 }
 
@@ -1619,14 +1619,14 @@ onMounted(getThongTinCaNhan)
 .password-group label {
     color: #475569;
 
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
 }
 
 .password-group small {
     color: #94a3b8;
 
-    font-size: 11px;
+    font-size: var(--font-size-xs);
 }
 
 .password-input {
@@ -1665,7 +1665,7 @@ onMounted(getThongTinCaNhan)
     color: #0f172a;
     background: transparent;
 
-    font-size: 14px;
+    font-size: var(--font-size-md);
 }
 
 .password-input input::placeholder {
@@ -1719,7 +1719,7 @@ onMounted(getThongTinCaNhan)
 
     border-radius: 10px;
 
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     line-height: 1.5;
 }
 
@@ -1757,8 +1757,8 @@ onMounted(getThongTinCaNhan)
 
     border-radius: 10px;
 
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
 
     cursor: pointer;
 
@@ -2054,7 +2054,7 @@ onMounted(getThongTinCaNhan)
     }
 
     .header-content p {
-        font-size: 12px;
+        font-size: var(--font-size-xs);
     }
 
     .info-grid {

@@ -379,16 +379,16 @@ onMounted(() => {
 }
 
 .brand-title {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
   color: #ffffff;
   white-space: nowrap;
   letter-spacing: -0.2px;
 }
 
 .brand-badge {
-  font-size: 9px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   color: #60a5fa;
   letter-spacing: 1.2px;
 }
@@ -417,8 +417,8 @@ onMounted(() => {
 
 .workspace-label {
   padding: 16px 20px 8px;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   color: #64748b;
   letter-spacing: 1px;
 }
@@ -450,7 +450,7 @@ onMounted(() => {
   border-radius: 10px;
   color: #94a3b8;
   text-decoration: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   transition: all 0.2s ease;
   border: 1px solid transparent;
 }
@@ -474,7 +474,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: var(--font-size-base);
   transition: all 0.2s ease;
 }
 
@@ -517,7 +517,7 @@ onMounted(() => {
 
 .menu-text strong {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: inherit;
   white-space: nowrap;
   overflow: hidden;
@@ -539,7 +539,7 @@ onMounted(() => {
 
 .arrow {
   color: #475569;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   transition: transform 0.2s;
 }
 
@@ -566,7 +566,7 @@ onMounted(() => {
 .sidebar-closed .menu-icon {
   width: 40px;
   height: 40px;
-  font-size: 18px;
+  font-size: var(--font-size-xl);
 }
 
 /* USER FOOTER */
@@ -600,8 +600,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .user-info {
@@ -611,7 +611,7 @@ onMounted(() => {
 
 .user-name {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: #f1f5f9;
 }
 
@@ -679,7 +679,7 @@ onMounted(() => {
   background: #f8fafc;
   color: #334155;
   border-radius: 8px;
-  font-size: 20px;
+  font-size: var(--font-size-2xl);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -698,7 +698,7 @@ onMounted(() => {
 }
 
 .current-crumb {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: #0f172a;
 }
 
@@ -718,7 +718,7 @@ onMounted(() => {
   color: #1d4ed8;
   border-radius: 20px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .status-dot {
@@ -729,7 +729,7 @@ onMounted(() => {
 }
 
 .user-greeting {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: #475569;
 }
 

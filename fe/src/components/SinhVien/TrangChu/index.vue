@@ -742,13 +742,7 @@ function getAssignmentStatus(item) {
 
   background: #f5f7fb;
 
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-family-base);
 }
 
 
@@ -772,9 +766,9 @@ function getAssignmentStatus(item) {
 .eyebrow {
   color: #2563eb;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 900;
+  font-weight: var(--font-weight-bold);
 
   letter-spacing: 1px;
 }
@@ -787,7 +781,7 @@ function getAssignmentStatus(item) {
 
   font-size: 29px;
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -796,7 +790,7 @@ function getAssignmentStatus(item) {
 
   color: #64748b;
 
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 
@@ -813,9 +807,9 @@ function getAssignmentStatus(item) {
 
   background: #ffffff;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 
   box-shadow:
     0 2px 5px
@@ -896,9 +890,9 @@ function getAssignmentStatus(item) {
 
   border-radius: 12px;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 900;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -914,7 +908,7 @@ function getAssignmentStatus(item) {
 .stat-content span {
   color: #64748b;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -925,7 +919,7 @@ function getAssignmentStatus(item) {
 
   font-size: 22px;
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1015,9 +1009,9 @@ function getAssignmentStatus(item) {
 
   color: #172033;
 
-  font-size: 15px;
+  font-size: var(--font-size-base);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1026,7 +1020,7 @@ function getAssignmentStatus(item) {
 
   color: #64748b;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1035,9 +1029,9 @@ function getAssignmentStatus(item) {
 
   color: #2563eb;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 
   text-decoration: none;
 }
@@ -1086,16 +1080,16 @@ function getAssignmentStatus(item) {
 
   background: #f1f5f9;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
 .empty strong {
   color: #172033;
 
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1104,7 +1098,7 @@ function getAssignmentStatus(item) {
 
   color: #94a3b8;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1171,9 +1165,9 @@ function getAssignmentStatus(item) {
 
   border-radius: 9px;
 
-  font-size: 9px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 900;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1193,7 +1187,7 @@ function getAssignmentStatus(item) {
 
   color: #172033;
 
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 
   text-overflow: ellipsis;
 
@@ -1206,7 +1200,7 @@ function getAssignmentStatus(item) {
 
   color: #64748b;
 
-  font-size: 8px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1215,7 +1209,7 @@ function getAssignmentStatus(item) {
 
   color: #94a3b8;
 
-  font-size: 8px;
+  font-size: var(--font-size-xs);
 }
 
 
@@ -1239,9 +1233,9 @@ function getAssignmentStatus(item) {
 
   border-radius: 999px;
 
-  font-size: 8px;
+  font-size: var(--font-size-xs);
 
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 
@@ -1285,7 +1279,7 @@ function getAssignmentStatus(item) {
 
   color: #64748b;
 
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 

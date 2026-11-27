@@ -1161,7 +1161,7 @@ onBeforeUnmount(() => {
   padding: 28px;
   background: #f5f7fb;
   color: #172033;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: var(--font-family-base);
 }
 
 /* HEADER */
@@ -1175,21 +1175,21 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1px;
 }
 
 .page-header h1 {
   margin: 8px 0;
   font-size: 27px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .page-header p {
   margin: 0;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
@@ -1207,8 +1207,8 @@ onBeforeUnmount(() => {
   justify-content: center;
   padding: 11px 15px;
   border-radius: 10px;
-  font-size: 12px;
-  font-weight: 750;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
@@ -1262,8 +1262,8 @@ onBeforeUnmount(() => {
   height: 46px;
   flex-shrink: 0;
   border-radius: 12px;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .blue {
@@ -1295,17 +1295,17 @@ onBeforeUnmount(() => {
 
 .summary-content span {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .summary-content strong {
   font-size: 25px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .summary-content small {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 /* PANEL */
@@ -1332,7 +1332,7 @@ onBeforeUnmount(() => {
 .panel-header p {
   margin: 0;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .result-badge {
@@ -1340,8 +1340,8 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 /* TOOLBAR */
@@ -1375,7 +1375,7 @@ onBeforeUnmount(() => {
   outline: 0;
   background: transparent;
   color: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .filter-select {
@@ -1385,7 +1385,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: white;
   color: #334155;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 /* GRID */
@@ -1428,8 +1428,8 @@ onBeforeUnmount(() => {
   border-radius: 11px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .assignment-icon.exam {
@@ -1444,8 +1444,8 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 7px 10px;
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .status-dot {
@@ -1478,21 +1478,21 @@ onBeforeUnmount(() => {
 
 .class-label {
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .card-main h3 {
   margin: 8px 0;
   color: #172033;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .description {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
@@ -1514,7 +1514,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .detail-row span {
@@ -1524,7 +1524,7 @@ onBeforeUnmount(() => {
 .detail-row strong {
   color: #334155;
   text-align: right;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .submission-count {
@@ -1539,8 +1539,8 @@ onBeforeUnmount(() => {
   gap: 7px;
   padding: 9px 12px;
   border-radius: 9px;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .exam-unscheduled {
@@ -1580,8 +1580,8 @@ onBeforeUnmount(() => {
   border: none;
   border-radius: 9px;
   font: inherit;
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
   cursor: pointer;
 }
@@ -1619,7 +1619,7 @@ onBeforeUnmount(() => {
   border-radius: 9px;
   background: #fef3c7;
   color: #92400e;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.6;
 }
 
@@ -1632,7 +1632,7 @@ onBeforeUnmount(() => {
   padding: 16px 22px;
   border-top: 1px solid #e5e7eb;
   color: #94a3b8;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 /* ALERTS */
@@ -1644,7 +1644,7 @@ onBeforeUnmount(() => {
   margin: 0 22px 20px;
   padding: 15px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .alert p {
@@ -1684,7 +1684,7 @@ onBeforeUnmount(() => {
 
 .state-box p {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .empty-symbol {
@@ -1742,13 +1742,13 @@ onBeforeUnmount(() => {
 
 .modal-header h2 {
   margin: 7px 0;
-  font-size: 20px;
+  font-size: var(--font-size-2xl);
 }
 
 .modal-header p {
   margin: 0;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
@@ -1774,8 +1774,8 @@ onBeforeUnmount(() => {
 .form-group label {
   display: block;
   margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .form-group label span {
@@ -1793,7 +1793,7 @@ onBeforeUnmount(() => {
   background: white;
   color: #172033;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .form-group textarea {
@@ -1810,7 +1810,7 @@ onBeforeUnmount(() => {
   display: block;
   margin-top: 7px;
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   line-height: 1.7;
 }
 
@@ -1819,7 +1819,7 @@ onBeforeUnmount(() => {
   border-radius: 9px;
   background: #fef2f2;
   color: #b91c1c;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .modal-footer {
@@ -1845,7 +1845,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: #eff6ff;
   color: #1e40af;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.8;
 }
 

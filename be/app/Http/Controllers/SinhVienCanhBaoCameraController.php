@@ -26,8 +26,6 @@ class SinhVienCanhBaoCameraController extends Controller
         int $baiTapId
     ): JsonResponse {
 
-        abort_if(!ExamMode::requiresCamera($baiTapId), 409, 'Bài kiểm tra này không yêu cầu camera; không thể ghi nhận cảnh báo camera.');
-
         // ==========================================
         // 1. KIỂM TRA DỮ LIỆU ĐẦU VÀO
         // ==========================================
@@ -65,6 +63,7 @@ class SinhVienCanhBaoCameraController extends Controller
             403,
             'Tài khoản không phải sinh viên.'
         );
+        abort_if(!ExamMode::requiresCamera($baiTapId, (int) $sinhVienId), 409, 'Lựa chọn thiết bị của bạn không sử dụng camera; không thể ghi nhận cảnh báo camera.');
 
         $sinhVienId = (int) $sinhVienId;
 
@@ -537,7 +536,6 @@ class SinhVienCanhBaoCameraController extends Controller
 
     public function storeEvidence(Request $request, int $baiTapId, string $eventId): JsonResponse
     {
-        abort_if(!ExamMode::requiresCamera($baiTapId), 409, 'Bài kiểm tra này không sử dụng bằng chứng camera.');
         $request->validate([
             'eventId' => ['required', 'uuid', 'in:' . $eventId],
             'image' => ['required', 'image', 'mimes:jpeg,jpg,webp', 'max:512'],
@@ -546,6 +544,7 @@ class SinhVienCanhBaoCameraController extends Controller
         $userId = (int) $request->user()->id;
         $student = DB::table('sinh_vien')->where('nguoi_dung_id', $userId)->first();
         abort_unless($student, 403, 'Tài khoản không phải sinh viên.');
+        abort_if(!ExamMode::requiresCamera($baiTapId, (int) $student->id), 409, 'Lựa chọn thiết bị của bạn không sử dụng bằng chứng camera.');
 
         $membership = DB::table('bai_tap as bt')
             ->join('thanh_vien_lop as tv', 'tv.lop_hoc_id', '=', 'bt.lop_hoc_id')
@@ -624,10 +623,10 @@ class SinhVienCanhBaoCameraController extends Controller
 
     public function markEvidenceFailed(Request $request, int $baiTapId, string $eventId): JsonResponse
     {
-        abort_if(!ExamMode::requiresCamera($baiTapId), 409, 'Bài kiểm tra này không sử dụng bằng chứng camera.');
         $request->validate(['eventId' => ['required', 'uuid', 'in:' . $eventId]]);
         $studentId = DB::table('sinh_vien')->where('nguoi_dung_id', $request->user()->id)->value('id');
         abort_unless($studentId, 403, 'Tài khoản không phải sinh viên.');
+        abort_if(!ExamMode::requiresCamera($baiTapId, (int) $studentId), 409, 'Lựa chọn thiết bị của bạn không sử dụng bằng chứng camera.');
         $alert = DB::table('canh_bao_camera')->where('bai_tap_id', $baiTapId)
             ->where('sinh_vien_id', $studentId)->where('event_id', $eventId)->first();
         abort_unless($alert, 404, 'Không tìm thấy cảnh báo đã được chấp nhận.');

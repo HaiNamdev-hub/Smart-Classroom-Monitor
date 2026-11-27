@@ -110,8 +110,9 @@
       </div>
 
       <div class="exam-mode-banner" :class="{ lab: !cameraRequired }">
-        <strong>{{ cameraRequired ? 'Thi trực tuyến — Camera AI bắt buộc' : 'Thi tại phòng máy — Không yêu cầu camera' }}</strong>
-        <span>{{ cameraRequired ? 'Kết nối webcam được báo cáo theo trạng thái WebRTC và video track.' : 'Không khởi tạo WebRTC video và không tính thiếu camera là mất kết nối. Trạng thái lượt làm và cảnh báo bảo vệ vẫn được cập nhật.' }}</span>
+        <strong>{{ isHybrid ? 'Thi kết hợp PC + Laptop' : (cameraRequired ? 'Thi trực tuyến — Camera AI bắt buộc' : 'Thi tại phòng máy — Không yêu cầu camera') }}</strong>
+        <span v-if="isHybrid">Laptop: {{ laptopCount }} · PC phòng máy: {{ pcCount }} · Chưa chọn: {{ unselectedDeviceCount }}. Chỉ Laptop khởi tạo WebRTC; cả hai nhóm vẫn được giám sát lượt làm và rời tab.</span>
+        <span v-else>{{ cameraRequired ? 'Kết nối webcam được báo cáo theo trạng thái WebRTC và video track.' : 'Không khởi tạo WebRTC video và không tính thiếu camera là mất kết nối. Trạng thái lượt làm và cảnh báo bảo vệ vẫn được cập nhật.' }}</span>
         <small v-if="cameraRequired" class="turn-status" :class="{ ready: turnConfigured }">
           {{ turnStatusLoading ? 'Đang kiểm tra cấu hình TURN…' : (turnConfigured ? 'TURN relay đã được cấu hình.' : 'TURN chưa được cấu hình; kết nối hiện chỉ có STUN.') }}
         </small>
@@ -152,7 +153,7 @@
           </div>
 
           <!-- LƯỚI CAMERA SINH VIÊN -->
-          <div v-if="cameraRequired" class="camera-grid">
+          <div v-if="cameraStudents.length" class="camera-grid">
             <StudentCamera
               v-for="st in visibleCameraStudents"
               :key="st.sinhVienId"
@@ -164,16 +165,16 @@
             />
           </div>
 
-          <nav v-if="cameraRequired && totalCameraPages > 1" class="camera-pagination" aria-label="Phân trang camera">
+          <nav v-if="cameraStudents.length && totalCameraPages > 1" class="camera-pagination" aria-label="Phân trang camera">
             <button type="button" :disabled="cameraPage <= 1" @click="cameraPage--">Trang trước</button>
-            <span>Trang {{ cameraPage }} / {{ totalCameraPages }} · {{ filteredStudents.length }} Sinh viên</span>
+            <span>Trang {{ cameraPage }} / {{ totalCameraPages }} · {{ cameraStudents.length }} Sinh viên dùng Laptop</span>
             <button type="button" :disabled="cameraPage >= totalCameraPages" @click="cameraPage++">Trang sau</button>
           </nav>
 
-          <div v-else class="lab-student-grid">
-            <article v-for="st in filteredStudents" :key="st.sinhVienId" class="lab-student-card">
+          <div v-if="pcStudents.length" class="lab-student-grid">
+            <article v-for="st in pcStudents" :key="st.sinhVienId" class="lab-student-card">
               <div><strong>{{ st.hoTen }}</strong><span>{{ st.maSinhVien }}</span></div>
-              <span class="lab-mode-status">Không yêu cầu camera</span>
+              <span class="lab-mode-status">{{ isHybrid && !st.hinhThucThamGia ? 'Chưa chọn thiết bị' : 'Phòng máy — Không yêu cầu camera' }}</span>
               <div class="lab-student-state">
                 <span>{{ st.daNopBai ? 'Đã nộp bài' : (st.attemptStarted ? 'Đang làm bài' : 'Chưa bắt đầu') }}</span>
                 <span v-if="st.biKhoa" class="locked-state">Bài bị khóa</span>
@@ -282,6 +283,7 @@ const loading = ref(false)
 const error = ref('')
 const phienInfo = ref(null)
 const cameraRequired = computed(() => phienInfo.value?.yeuCauCamera !== false)
+const isHybrid = computed(() => phienInfo.value?.hinhThucKiemTra === 'HYBRID_PC_LAPTOP')
 const turnConfigured = ref(false)
 const turnStatusLoading = ref(true)
 const students = ref([])
@@ -302,19 +304,19 @@ const modalVideoRef = ref(null)
 // Thống kê computed
 const liveCameraCount = computed(() => {
   return students.value.filter((s) =>
-    !s.daNopBai && !s.biKhoa && s.webcamStatus === 'connected'
+    s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa && s.webcamStatus === 'connected'
   ).length
 })
 
 const connectingCount = computed(() => {
   return students.value.filter((s) =>
-    !s.daNopBai && !s.biKhoa && s.webcamStatus === 'connecting'
+    s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa && s.webcamStatus === 'connecting'
   ).length
 })
 
 const offlineCount = computed(() => {
   return students.value.filter((s) =>
-    !s.daNopBai && !s.biKhoa &&
+    s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa &&
     ['waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
   ).length
 })
@@ -326,6 +328,12 @@ const submittedCount = computed(() => {
 const lockedCount = computed(() => {
   return students.value.filter((s) => s.biKhoa).length
 })
+
+const laptopCount = computed(() => students.value.filter((s) => s.hinhThucThamGia === 'LAPTOP').length)
+const pcCount = computed(() => students.value.filter((s) => s.hinhThucThamGia === 'LAB_PC').length)
+const unselectedDeviceCount = computed(() => students.value.filter((s) => !s.hinhThucThamGia).length)
+const cameraStudents = computed(() => filteredStudents.value.filter((s) => s.yeuCauCamera === true))
+const pcStudents = computed(() => filteredStudents.value.filter((s) => s.yeuCauCamera !== true))
 
 const totalAlertCount = computed(() => {
   const monitoringCounts = students.value.reduce((acc, s) => {
@@ -352,10 +360,10 @@ const filteredStudents = computed(() => {
     // 2. Lọc theo trạng thái
     if (cameraRequired.value && filterStatus.value === 'submitted' && !s.daNopBai) return false
     if (cameraRequired.value && filterStatus.value === 'locked' && !s.biKhoa) return false
-    if (cameraRequired.value && filterStatus.value === 'live' && (s.daNopBai || s.biKhoa || s.webcamStatus !== 'connected')) return false
-    if (cameraRequired.value && filterStatus.value === 'connecting' && s.webcamStatus !== 'connecting') return false
+    if (cameraRequired.value && filterStatus.value === 'live' && (s.yeuCauCamera !== true || s.daNopBai || s.biKhoa || s.webcamStatus !== 'connected')) return false
+    if (cameraRequired.value && filterStatus.value === 'connecting' && (s.yeuCauCamera !== true || s.webcamStatus !== 'connecting')) return false
     if (cameraRequired.value && filterStatus.value === 'offline' && (
-      s.daNopBai || s.biKhoa ||
+      s.yeuCauCamera !== true || s.daNopBai || s.biKhoa ||
       !['waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
     )) return false
 
@@ -383,11 +391,12 @@ const filteredStudents = computed(() => {
     .map(({ student }) => student)
 })
 
-const totalCameraPages = computed(() => Math.max(1, Math.ceil(filteredStudents.value.length / cameraPageSize)))
+const totalCameraPages = computed(() => Math.max(1, Math.ceil(cameraStudents.value.length / cameraPageSize)))
 const visibleCameraStudents = computed(() => {
+  const cameraOnly = cameraStudents.value
   const page = Math.min(cameraPage.value, totalCameraPages.value)
   const start = (page - 1) * cameraPageSize
-  return filteredStudents.value.slice(start, start + cameraPageSize)
+  return cameraOnly.slice(start, start + cameraPageSize)
 })
 
 watch([keyword, filterStatus, filterViolation], () => { cameraPage.value = 1 })
@@ -621,7 +630,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: var(--bg-card, #ffffff);
   border: 1px solid var(--border-color, #cbd5e1);
-  font-size: 18px;
+  font-size: var(--font-size-xl);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -635,28 +644,28 @@ onBeforeUnmount(() => {
 }
 
 .badge-running {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   color: #10b981;
   letter-spacing: 0.5px;
 }
 
 .monitor-header h1 {
   font-size: 22px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   color: var(--text-primary, #0f172a);
   margin: 2px 0;
 }
 
 .subtitle {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-secondary, #64748b);
   margin: 0;
 }
 
 .subtitle .highlight {
   color: #2563eb;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .header-actions {
@@ -670,8 +679,8 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   background: #f8fafc;
   border: 1px solid #cbd5e1;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: #334155;
   cursor: pointer;
   display: flex;
@@ -688,8 +697,8 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   background: #ef4444;
   border: 1px solid #dc2626;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: #ffffff;
   cursor: pointer;
   display: flex;
@@ -730,7 +739,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: var(--font-size-2xl);
 }
 
 .stat-icon.blue { background: #eff6ff; color: #2563eb; }
@@ -745,20 +754,20 @@ onBeforeUnmount(() => {
 }
 
 .stat-info span {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-secondary, #64748b);
   text-transform: uppercase;
 }
 
 .stat-info strong {
-  font-size: 20px;
-  font-weight: 800;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
   color: var(--text-primary, #0f172a);
 }
 
 .stat-info small {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary, #94a3b8);
 }
 
@@ -802,7 +811,7 @@ onBeforeUnmount(() => {
   top: 50%;
   transform: translateY(-50%);
   color: #94a3b8;
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .search-box input {
@@ -811,7 +820,7 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   border: 1px solid var(--border-color, #cbd5e1);
   background: var(--bg-card, #ffffff);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   outline: none;
 }
 
@@ -832,7 +841,7 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   border: 1px solid var(--border-color, #cbd5e1);
   background: var(--bg-card, #ffffff);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--text-primary, #0f172a);
   outline: none;
 }
@@ -844,9 +853,9 @@ onBeforeUnmount(() => {
   gap: 16px;
 }
 
-.camera-pagination{display:flex;align-items:center;justify-content:center;gap:14px;padding:6px;color:#475569;font-size:13px}.camera-pagination button{border:1px solid #cbd5e1;border-radius:8px;padding:7px 12px;background:#fff;color:#1e293b;cursor:pointer}.camera-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.camera-pagination{display:flex;align-items:center;justify-content:center;gap:14px;padding:6px;color:#475569;font-size: var(--font-size-sm)}.camera-pagination button{border:1px solid #cbd5e1;border-radius:8px;padding:7px 12px;background:#fff;color:#1e293b;cursor:pointer}.camera-pagination button:disabled{opacity:.45;cursor:not-allowed}
 
-.exam-mode-banner{display:grid;gap:4px;margin:0 0 18px;padding:14px 18px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;color:#1e3a8a}.exam-mode-banner span,.exam-mode-banner small{font-size:13px}.exam-mode-banner .turn-status{color:#b45309}.exam-mode-banner .turn-status.ready{color:#047857}.exam-mode-banner.lab{border-color:#a7f3d0;background:#ecfdf5;color:#065f46}.lab-student-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}.lab-student-card{display:grid;gap:12px;padding:16px;border:1px solid var(--border-color,#cbd5e1);border-radius:12px;background:var(--bg-card,#fff)}.lab-student-card>div:first-child{display:grid;gap:3px}.lab-student-card>div:first-child span{font-size:12px;color:#64748b}.lab-mode-status{width:max-content;padding:5px 9px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:700}.lab-student-state{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#475569}.lab-student-state .locked-state{color:#b91c1c}.lab-student-state .violation-state{color:#b45309}
+.exam-mode-banner{display:grid;gap:4px;margin:0 0 18px;padding:14px 18px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;color:#1e3a8a}.exam-mode-banner span,.exam-mode-banner small{font-size: var(--font-size-sm)}.exam-mode-banner .turn-status{color:#b45309}.exam-mode-banner .turn-status.ready{color:#047857}.exam-mode-banner.lab{border-color:#a7f3d0;background:#ecfdf5;color:#065f46}.lab-student-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}.lab-student-card{display:grid;gap:12px;padding:16px;border:1px solid var(--border-color,#cbd5e1);border-radius:12px;background:var(--bg-card,#fff)}.lab-student-card>div:first-child{display:grid;gap:3px}.lab-student-card>div:first-child span{font-size: var(--font-size-xs);color:#64748b}.lab-mode-status{width:max-content;padding:5px 9px;border-radius:999px;background:#ecfdf5;color:#047857;font-size: var(--font-size-xs);font-weight: var(--font-weight-bold)}.lab-student-state{display:flex;flex-wrap:wrap;gap:8px;font-size: var(--font-size-xs);color:#475569}.lab-student-state .locked-state{color:#b91c1c}.lab-student-state .violation-state{color:#b45309}
 
 .empty-state {
   padding: 48px 24px;
@@ -858,12 +867,12 @@ onBeforeUnmount(() => {
 }
 
 .empty-state .icon {
-  font-size: 32px;
+  font-size: var(--font-size-5xl);
 }
 
 .empty-state h4 {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
   margin: 8px 0 4px;
   color: #1e293b;
 }
@@ -891,8 +900,8 @@ onBeforeUnmount(() => {
 }
 
 .panel-header h3 {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
   color: #0f172a;
   margin: 0;
 }
@@ -900,8 +909,8 @@ onBeforeUnmount(() => {
 .badge-count {
   background: #fee2e2;
   color: #ef4444;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   padding: 2px 8px;
   border-radius: 12px;
 }
@@ -954,18 +963,18 @@ onBeforeUnmount(() => {
   gap: 5px;
   padding-top: 4px;
   color: #475569;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   line-height: 1.5;
 }
 
 .screenshot-alert-title {
   color: #075985;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .review-state {
   color: #9a3412;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .review-state.reviewed {
@@ -979,8 +988,8 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: #e0f2fe;
   color: #075985;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1001,25 +1010,25 @@ onBeforeUnmount(() => {
 }
 
 .student-name {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: #0f172a;
 }
 
 .student-mssv {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: #64748b;
   font-family: monospace;
 }
 
 .alert-desc {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: #334155;
   margin: 0;
 }
 
 .alert-time {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: #94a3b8;
   align-self: flex-end;
 }
@@ -1028,11 +1037,11 @@ onBeforeUnmount(() => {
   text-align: center;
   padding: 32px 12px;
   color: #94a3b8;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .alert-empty span {
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
   display: block;
   margin-bottom: 6px;
   color: #10b981;
@@ -1071,20 +1080,20 @@ onBeforeUnmount(() => {
 }
 
 .modal-header h3 {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
   margin: 0;
 }
 
 .mssv-tag {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: #64748b;
 }
 
 .close-btn {
   background: none;
   border: none;
-  font-size: 18px;
+  font-size: var(--font-size-xl);
   color: #64748b;
   cursor: pointer;
   padding: 4px;
@@ -1131,7 +1140,7 @@ onBeforeUnmount(() => {
 }
 
 .stat-pill {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   padding: 4px 10px;
   border-radius: 6px;
   background: #f1f5f9;
@@ -1145,13 +1154,13 @@ onBeforeUnmount(() => {
 .stat-pill.danger {
   background: #fee2e2;
   color: #dc2626;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .stat-pill.success {
   background: #ecfdf5;
   color: #059669;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 /* GENERAL UTILS */
@@ -1191,6 +1200,6 @@ onBeforeUnmount(() => {
   padding: 6px 12px;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 </style>

@@ -6,6 +6,7 @@ use App\Events\WebRtcSignalEvent;
 use App\Models\PhienGiamSat;
 use App\Models\SinhVien;
 use App\Models\ThanhVienLop;
+use App\Support\ExamMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -108,6 +109,15 @@ class WebRtcSignalController extends Controller
                 'status' => false,
                 'message' => 'Bạn không có quyền gửi tín hiệu trong phiên giám sát này.',
             ], 403);
+        }
+
+        // A linked PC-mode participant has no webcam signaling path. Keep old
+        // sessions without an exam link compatible with their legacy behavior.
+        if ($phien->bai_tap_id && !ExamMode::requiresCamera((int) $phien->bai_tap_id, (int) $targetStudent->id)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Lựa chọn thiết bị của Sinh viên này không sử dụng WebRTC camera.',
+            ], 409);
         }
 
         $allowedTypes = $isTeacher

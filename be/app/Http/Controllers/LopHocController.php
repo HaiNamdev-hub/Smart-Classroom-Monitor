@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 class LopHocController extends CrudController
 {
@@ -113,6 +114,7 @@ class LopHocController extends CrudController
                 'integer',
                 'exists:nguoi_dung,id',
             ],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ], [
             'search.string' =>
             'Từ khóa tìm kiếm không hợp lệ.',
@@ -130,7 +132,7 @@ class LopHocController extends CrudController
         $query = LopHoc::with([
             'giangVien:id,ho_ten,email'
         ])
-            ->withCount('thanhViens');
+            ->withCount(['thanhViens as thanh_viens_count' => fn ($q) => $q->where('trang_thai', 'dang_hoc')]);
 
         /*
          * Tìm theo mã lớp hoặc tên lớp.
@@ -168,7 +170,7 @@ class LopHocController extends CrudController
         return response()->json(
             $query
                 ->latest('id')
-                ->paginate(9)
+                ->paginate($data['per_page'] ?? 9)
         );
     }
 
@@ -286,12 +288,47 @@ class LopHocController extends CrudController
             ], 422);
         }
 
-        $status = $class->exists
-            ? 200
-            : 201;
+        $wasExisting = $class->exists;
+        if ($wasExisting && (int) $class->giang_vien_id !== (int) $data['giang_vien_id']) {
+            $blocked = DB::transaction(function () use ($class, $data) {
+                $lockedClass = LopHoc::whereKey($class->id)->lockForUpdate()->firstOrFail();
+                $examIds = DB::table('bai_tap')->where('lop_hoc_id', $lockedClass->id)->orderBy('id')->lockForUpdate()->pluck('id');
+                $hasActiveSession = DB::table('phien_giam_sat')->where('lop_hoc_id', $lockedClass->id)->where('trang_thai', 'dang_dien_ra')->exists();
+                $hasActiveExam = DB::table('bai_tap')->where('lop_hoc_id', $lockedClass->id)
+                    ->where('thoi_gian_bat_dau', '<=', now())
+                    ->whereRaw('COALESCE(thoi_gian_ket_thuc, han_nop) >= ?', [now()])
+                    ->exists();
+                $hasUnsubmittedAttempt = false;
+                if ($examIds->isNotEmpty()) {
+                    $hasUnsubmittedAttempt = DB::table('bai_kiem_tra_luot_lam as attempt')
+                        ->join('sinh_vien as profile', 'profile.id', '=', 'attempt.sinh_vien_id')
+                        ->leftJoin('bai_nop as submission', function ($join) {
+                            $join->on('submission.bai_tap_id', '=', 'attempt.bai_tap_id')
+                                ->on('submission.sinh_vien_id', '=', 'profile.nguoi_dung_id');
+                        })
+                        ->whereIn('attempt.bai_tap_id', $examIds)
+                        ->whereNull('submission.id')
+                        ->exists();
+                }
 
-        $class->fill($data);
-        $class->save();
+                if ($hasActiveSession || $hasActiveExam || $hasUnsubmittedAttempt) {
+                    return true;
+                }
+
+                $lockedClass->fill($data)->save();
+                return false;
+            }, 3);
+
+            if ($blocked) {
+                return response()->json(['message' => 'Không thể chuyển Giảng viên khi lớp có phiên giám sát, bài thi đang diễn ra hoặc lượt làm chưa nộp.'], 409);
+            }
+            $class->refresh();
+        } else {
+            $class->fill($data);
+            $class->save();
+        }
+
+        $status = $wasExisting ? 200 : 201;
 
         return response()->json([
             'message' => $class->wasRecentlyCreated
@@ -310,16 +347,15 @@ class LopHocController extends CrudController
         /*
      * Không cho xóa lớp nếu đã có sinh viên.
      */
-        if ($lopHoc->thanhViens()->exists()) {
+        if (
+            $lopHoc->thanhViens()->exists() ||
+            $lopHoc->baiTaps()->exists() ||
+            $lopHoc->phienGiamSats()->exists()
+        ) {
             return response()->json([
-                'message' => 'Không thể xóa lớp học đang có sinh viên.'
+                'message' => 'Không thể xóa lớp học còn sinh viên, bài tập hoặc phiên giám sát. Hãy lưu trữ lớp theo quy trình quản lý dữ liệu.'
             ], 422);
         }
-
-        /*
-     * Có thể bổ sung kiểm tra bài tập,
-     * phiên giám sát... nếu model đã có quan hệ.
-     */
 
         $lopHoc->delete();
 

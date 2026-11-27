@@ -687,13 +687,7 @@ onBeforeUnmount(() => {
   padding: 27px;
   background: #f5f7fb;
   color: #172033;
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-family-base);
 }
 
 /* ==============================
@@ -709,8 +703,8 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 900;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 1px;
 }
 
@@ -718,13 +712,13 @@ onBeforeUnmount(() => {
   margin: 7px 0 6px;
   color: #172033;
   font-size: 29px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .page-header p {
   margin: 0;
   color: #64748b;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.7;
 }
 
@@ -744,13 +738,13 @@ onBeforeUnmount(() => {
   border-radius: 11px;
   background: #fff;
   color: #64748b;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .date-symbol {
   color: #2563eb;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 .refresh-btn {
@@ -762,8 +756,8 @@ onBeforeUnmount(() => {
   border-radius: 11px;
   background: #2563eb;
   color: white;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   transition: 0.2s;
 }
@@ -831,19 +825,19 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-weight: 900;
+  font-weight: var(--font-weight-bold);
 }
 
 .stat-icon {
   width: 45px;
   height: 45px;
   border-radius: 12px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .stat-arrow {
   color: #94a3b8;
-  font-size: 18px;
+  font-size: var(--font-size-xl);
 }
 
 .stat-content {
@@ -854,20 +848,20 @@ onBeforeUnmount(() => {
 }
 
 .stat-content > span {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: #64748b;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .stat-content strong {
   color: #172033;
   font-size: 27px;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .stat-content small {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 /* ==============================
@@ -929,13 +923,13 @@ onBeforeUnmount(() => {
 
 .panel-header h2 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
 }
 
 .panel-header p {
   margin: 5px 0 0;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: #64748b;
 }
 
@@ -944,8 +938,8 @@ onBeforeUnmount(() => {
   background: #eff6ff;
   border-radius: 999px;
   color: #2563eb;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 /* ==============================
@@ -971,7 +965,7 @@ onBeforeUnmount(() => {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .overview-info {
@@ -984,18 +978,18 @@ onBeforeUnmount(() => {
 
 .overview-info strong {
   color: #172033;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .overview-info span {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .overview-value {
   color: #172033;
-  font-size: 16px;
-  font-weight: 800;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
   text-align: right;
 }
 
@@ -1033,7 +1027,7 @@ onBeforeUnmount(() => {
   width: 37px;
   height: 37px;
   border-radius: 9px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .quick-info {
@@ -1045,18 +1039,18 @@ onBeforeUnmount(() => {
 }
 
 .quick-info strong {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: #172033;
 }
 
 .quick-info small {
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   color: #94a3b8;
 }
 
 .quick-arrow {
   color: #94a3b8;
-  font-size: 20px;
+  font-size: var(--font-size-2xl);
 }
 
 /* ==============================
@@ -1084,7 +1078,7 @@ onBeforeUnmount(() => {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .info-content {
@@ -1094,20 +1088,20 @@ onBeforeUnmount(() => {
 
 .info-content strong {
   color: #172033;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .info-content p {
   margin: 8px 0 12px;
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 1.8;
 }
 
 .info-link {
   color: #2563eb;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
 }
 
@@ -1136,16 +1130,16 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: #f1f5f9;
   color: #64748b;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .empty strong {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .empty span {
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .error-box {
@@ -1162,14 +1156,14 @@ onBeforeUnmount(() => {
 }
 
 .error-box strong {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .error-box p,
 .error-box small {
   display: block;
   margin: 5px 0 0;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .error-box button {
@@ -1178,8 +1172,8 @@ onBeforeUnmount(() => {
   padding: 8px 12px;
   background: #fff;
   color: #b91c1c;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -1192,7 +1186,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 12px;
   color: #64748b;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .spinner {
@@ -1222,7 +1216,7 @@ onBeforeUnmount(() => {
   padding: 15px 0;
   border-top: 1px solid #e5e7eb;
   color: #94a3b8;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 /* ==============================
@@ -1341,7 +1335,7 @@ onBeforeUnmount(() => {
   }
 
   .page-header h1 {
-    font-size: 24px;
+    font-size: var(--font-size-3xl);
   }
 
   .header-actions {
