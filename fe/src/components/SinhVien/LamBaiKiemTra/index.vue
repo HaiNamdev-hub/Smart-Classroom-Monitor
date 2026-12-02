@@ -366,6 +366,7 @@ import { onBeforeRouteLeave } from "vue-router"
 import api from "../../../services/api"
 import GiamSatCamera from "./GiamSatCamera.vue"
 import studentSender from "../../../services/webrtc/studentSender"
+import latencyTracker from "../../../services/webrtc/latencyMetrics"
 import { createWebRtcSessionBootstrap } from "../../../services/webrtc/sessionBootstrap"
 import { useExamProtection } from "../../../services/useExamProtection"
 import { examDraftBackup, fingerprintAnswers } from "../../../services/examDraftBackup"
@@ -432,6 +433,7 @@ function startWebRtcSessionBootstrap() {
 
 function handleCameraStreamReady(stream) {
   examCameraStream.value = stream
+  latencyTracker.mark(sinhVienId.value || 'student', 'camera_stream_ready')
   if (import.meta.env.DEV) console.debug('[SinhVien WebRTC] Webcam ready; đang kiểm tra ngữ cảnh signaling.')
 
   const sameSession = Number(studentSender.phienId) === Number(phienGiamSatId.value)

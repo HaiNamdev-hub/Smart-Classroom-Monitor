@@ -83,7 +83,7 @@ export async function prepareRemoteDescription(description, label) {
 }
 
 export function logSdpDiagnostics(side, direction, diagnostics) {
-  if (import.meta.env.DEV) {
+  if (import.meta.env?.DEV) {
     console.debug(`[WebRTC ${side}] SDP ${direction}`, diagnostics)
   }
 }

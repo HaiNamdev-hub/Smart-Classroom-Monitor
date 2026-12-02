@@ -368,6 +368,31 @@ class SinhVienKiemTraController extends Controller
         })->all();
     }
 
+    /**
+     * Tìm phiên giám sát đang diễn ra hợp lệ cho bài kiểm tra:
+     * ưu tiên phiên gắn đúng bai_tap_id, chỉ fallback sang phiên cấp lớp (bai_tap_id IS NULL).
+     */
+    private function activeMonitoringSession(int $baiTapId, int $lopHocId): ?object
+    {
+        $exactSession = DB::table('phien_giam_sat')
+            ->where('trang_thai', 'dang_dien_ra')
+            ->where('lop_hoc_id', $lopHocId)
+            ->where('bai_tap_id', $baiTapId)
+            ->orderByDesc('id')
+            ->first(['id', 'ten_phien', 'trang_thai']);
+
+        if ($exactSession) {
+            return $exactSession;
+        }
+
+        return DB::table('phien_giam_sat')
+            ->where('trang_thai', 'dang_dien_ra')
+            ->where('lop_hoc_id', $lopHocId)
+            ->whereNull('bai_tap_id')
+            ->orderByDesc('id')
+            ->first(['id', 'ten_phien', 'trang_thai']);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | API GET: LẤY ĐỀ KIỂM TRA
@@ -437,14 +462,7 @@ class SinhVienKiemTraController extends Controller
             ->where('sinh_vien_id', $studentId)
             ->first();
 
-        $activeSession = DB::table('phien_giam_sat')
-            ->where('trang_thai', 'dang_dien_ra')
-            ->where(function ($q) use ($baiTapId, $assignment) {
-                $q->where('bai_tap_id', $baiTapId)
-                  ->orWhere('lop_hoc_id', $assignment->lop_hoc_id);
-            })
-            ->orderByDesc('id')
-            ->first(['id', 'ten_phien', 'trang_thai']);
+        $activeSession = $this->activeMonitoringSession($baiTapId, (int) $assignment->lop_hoc_id);
 
         return response()->json([
             'status' => true,
@@ -563,10 +581,11 @@ class SinhVienKiemTraController extends Controller
                 ? $deviceChoice === ExamMode::DEVICE_LAPTOP
                 : ExamMode::requiresCamera($baiTapId);
             if ($mode === ExamMode::HYBRID_PC_LAPTOP && $deviceChoice === ExamMode::DEVICE_LAB_PC) {
-                abort_unless(DB::table('phien_giam_sat')->where('trang_thai', 'dang_dien_ra')
-                    ->where('lop_hoc_id', $assignment->lop_hoc_id)->where(function ($query) use ($baiTapId) {
-                        $query->where('bai_tap_id', $baiTapId)->orWhereNull('bai_tap_id');
-                    })->exists(), 403, 'Lựa chọn PC phòng máy cần phiên giám sát đang diễn ra.');
+                abort_unless(
+                    $this->activeMonitoringSession($baiTapId, (int) $assignment->lop_hoc_id) !== null,
+                    403,
+                    'Lựa chọn PC phòng máy cần phiên giám sát đang diễn ra.'
+                );
             }
             abort_unless(!$cameraRequired || $request->boolean('cameraReady'), 422, 'Hình thức thi yêu cầu camera hoạt động trước khi bắt đầu.');
             $this->ensureStarted($assignment);
@@ -621,10 +640,7 @@ class SinhVienKiemTraController extends Controller
                 $duplicate = true;
             }
 
-            $activeSession = DB::table('phien_giam_sat')
-                ->where('bai_tap_id', $baiTapId)
-                ->where('trang_thai', 'DANG_DIEN_RA')
-                ->first(['id', 'ten_phien', 'trang_thai']);
+            $activeSession = $this->activeMonitoringSession($baiTapId, (int) $assignment->lop_hoc_id);
 
             return response()->json([
                 'status' => true,
@@ -1350,14 +1366,7 @@ class SinhVienKiemTraController extends Controller
         $state = $this->violationStateData($baiTapId, $sinhVienId);
         $state['daNop'] = $this->alreadySubmitted($baiTapId, $sinhVienId);
 
-        $activeSession = DB::table('phien_giam_sat')
-            ->where('trang_thai', 'dang_dien_ra')
-            ->where(function ($q) use ($baiTapId, $assignment) {
-                $q->where('bai_tap_id', $baiTapId)
-                  ->orWhere('lop_hoc_id', $assignment->lop_hoc_id);
-            })
-            ->orderByDesc('id')
-            ->first(['id', 'ten_phien', 'trang_thai']);
+        $activeSession = $this->activeMonitoringSession($baiTapId, (int) $assignment->lop_hoc_id);
 
         $state['phienGiamSat'] = $activeSession ? [
             'id' => $activeSession->id,

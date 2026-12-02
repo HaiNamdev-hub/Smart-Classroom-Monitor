@@ -310,7 +310,7 @@ const liveCameraCount = computed(() => {
 
 const connectingCount = computed(() => {
   return students.value.filter((s) =>
-    s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa && s.webcamStatus === 'connecting'
+    s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa && ['connecting', 'recovering'].includes(s.webcamStatus)
   ).length
 })
 
@@ -361,7 +361,7 @@ const filteredStudents = computed(() => {
     if (cameraRequired.value && filterStatus.value === 'submitted' && !s.daNopBai) return false
     if (cameraRequired.value && filterStatus.value === 'locked' && !s.biKhoa) return false
     if (cameraRequired.value && filterStatus.value === 'live' && (s.yeuCauCamera !== true || s.daNopBai || s.biKhoa || s.webcamStatus !== 'connected')) return false
-    if (cameraRequired.value && filterStatus.value === 'connecting' && (s.yeuCauCamera !== true || s.webcamStatus !== 'connecting')) return false
+    if (cameraRequired.value && filterStatus.value === 'connecting' && (s.yeuCauCamera !== true || !['connecting', 'recovering'].includes(s.webcamStatus))) return false
     if (cameraRequired.value && filterStatus.value === 'offline' && (
       s.yeuCauCamera !== true || s.daNopBai || s.biKhoa ||
       !['waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
