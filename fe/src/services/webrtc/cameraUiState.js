@@ -1,5 +1,5 @@
-export const CAMERA_CONNECTING_TIMEOUT_MS = 20000
-export const CAMERA_RECOVERY_TIMEOUT_MS = 18000
+export const CAMERA_CONNECTING_TIMEOUT_MS = 28000
+export const CAMERA_RECOVERY_TIMEOUT_MS = 25000
 
 /**
  * Xác định trạng thái hiển thị của ô camera Sinh viên dựa trên trạng thái PeerConnection,

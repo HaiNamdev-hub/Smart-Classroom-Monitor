@@ -2,8 +2,8 @@ import { inspectSdp, logSdpDiagnostics, prepareRemoteDescription } from './sdpDi
 import latencyTracker from './latencyMetrics.js'
 import { createCandidateBatcher, postWebRtcSignal } from './signalTransport.js'
 
-const STUCK_NEGOTIATION_MS = 1500
-const STABLE_ICE_CHECK_GRACE_MS = 4000
+const STUCK_NEGOTIATION_MS = 10000
+const STABLE_ICE_CHECK_GRACE_MS = 18000
 const MAX_RECOVERY_ATTEMPTS = 3
 
 /**
@@ -310,7 +310,7 @@ export class StudentSenderCore {
         this.recoveryCount = 0
       } else if (state === 'failed' || state === 'disconnected' || iceState === 'failed') {
         this.connected = false
-        this.scheduleRecovery(state === 'failed' || iceState === 'failed' ? 1500 : 5000)
+        this.scheduleRecovery(state === 'failed' || iceState === 'failed' ? 2500 : 7000)
       } else {
         this.connected = false
       }
@@ -374,9 +374,18 @@ export class StudentSenderCore {
         const pcState = currentPc.connectionState
         const iceState = currentPc.iceConnectionState
 
-        // Đang có Offer mới gửi gần đây và chưa quá ngưỡng chờ Answer: không tạo PC mới gây churn
+        // Đang có Offer mới gửi gần đây: chống burst trùng trong 1.5s, còn trong ngưỡng 10s
+        // thì gửi lại đúng Offer hiện tại mà KHÔNG phá hủy PeerConnection / STUN đang thương lượng.
         if (currentPc.signalingState === 'have-local-offer' && elapsedSinceOffer < STUCK_NEGOTIATION_MS) {
-          this.debugLog('Đang chờ Answer cho Offer vừa gửi; bỏ qua request_offer trùng.')
+          if (elapsedSinceOffer >= 1500 && currentPc.localDescription) {
+            const existingPayload = typeof currentPc.localDescription.toJSON === 'function'
+              ? currentPc.localDescription.toJSON()
+              : { type: currentPc.localDescription.type, sdp: currentPc.localDescription.sdp }
+            this.lastOfferSentAt = now
+            await this.sendSignal('offer', existingPayload)
+          } else {
+            this.debugLog('Đang chờ Answer cho Offer vừa gửi; bỏ qua request_offer trùng.')
+          }
           return
         }
 

@@ -394,3 +394,90 @@ test('End-to-end >12KB SDP Offer/Answer + batched ICE candidates connect and cle
   assert.equal(receiver.connections.size, 0)
   assert.equal(sender.peerConnection, null)
 })
+
+test('Cross-network regression guard: slow Answer (>1500ms) and initial request_offer retries do not destroy PeerConnection', async () => {
+  const echo = createMockEcho()
+  let senderNow = 1000
+  const senderSignals = []
+  const teacherSignals = []
+  const createdSenderPcs = []
+  let retryTimers = []
+
+  const sender = new StudentSenderCore({
+    echo,
+    api: {
+      async post(_url, body) {
+        senderSignals.push(body)
+        return { data: { status: true } }
+      },
+    },
+    getRtcConfiguration: async () => ({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }),
+    createPeerConnection: () => {
+      const pc = createFakePeerConnection('sender-slow-net')
+      createdSenderPcs.push(pc)
+      return pc
+    },
+    createSessionDescription: (d) => d,
+    createIceCandidate: (c) => c,
+    nowMs: () => senderNow,
+    setTimeoutFn: () => 1,
+    clearTimeoutFn: () => {},
+  })
+
+  const receiver = new TeacherReceiverCore({
+    echo,
+    api: {
+      async post(_url, body) {
+        teacherSignals.push(body)
+        return { data: { status: true } }
+      },
+    },
+    getRtcConfiguration: async () => ({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }),
+    createPeerConnection: () => createFakePeerConnection('receiver-slow-net'),
+    createSessionDescription: (d) => d,
+    createIceCandidate: (c) => c,
+    setTimeoutFn: (cb) => {
+      retryTimers.push(cb)
+      return retryTimers.length
+    },
+    clearTimeoutFn: () => {},
+  })
+
+  receiver.setPhienId(903)
+  receiver.watchStudent(401, { attemptStarted: true })
+  assert.equal(teacherSignals.at(-1).type, 'request_offer')
+  assert.equal(teacherSignals.at(-1).data, null)
+
+  // Retry timer fires after 5s without breaking initial handshake -> must keep restart falsy
+  const firstTimer = retryTimers.shift()
+  firstTimer?.()
+  assert.equal(teacherSignals.length, 2)
+  assert.equal(teacherSignals.at(-1).data, null)
+
+  // Student initiates Offer #1; after 3000ms (> old 1500ms) second request_offer arrives before Answer
+  const fakeStream = { getVideoTracks: () => [{ id: 'cam', readyState: 'live' }] }
+  await sender.init(903, 401, fakeStream)
+  await sender.handleTeacherSignal({ type: 'request_offer', data: null })
+  assert.equal(createdSenderPcs.length, 1)
+
+  senderNow += 3000
+  await sender.handleTeacherSignal({ type: 'request_offer', data: null })
+  assert.equal(createdSenderPcs.length, 1, 'Must keep the same PeerConnection while awaiting slow Answer')
+  assert.equal(senderSignals.filter((s) => s.type === 'offer').length, 2)
+
+  // Valid Offer received even when attemptStarted was initially false promotes attemptStarted=true
+  receiver.watchStudent(402, { attemptStarted: false })
+  await receiver.handleStudentSignal(402, {
+    senderRole: 'student',
+    type: 'offer',
+    data: {
+      type: 'offer',
+      sdp: 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=mid:0\r\n',
+    },
+  })
+  assert.equal(receiver.connections.get(402).attemptStarted, true)
+
+  sender.disconnect()
+  receiver.stopAll()
+})
+

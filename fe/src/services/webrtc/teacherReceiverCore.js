@@ -3,8 +3,8 @@ import latencyTracker from './latencyMetrics.js'
 import { createCandidateBatcher, postWebRtcSignal } from './signalTransport.js'
 
 const DUPLICATE_OFFER_COOLDOWN_MS = 1500
-const RETRY_INTERVAL_MS = 4000
-const ACTIVE_ICE_GRACE_MS = 8000
+const RETRY_INTERVAL_MS = 5000
+const ACTIVE_ICE_GRACE_MS = 15000
 const MAX_RETRY_ATTEMPTS = 3
 const MAX_RECOVERY_ATTEMPTS = 3
 
@@ -302,7 +302,7 @@ export class TeacherReceiverCore {
     conn.retryTimer = null
     conn.negotiationTimer = null
 
-    const shouldRestart = Boolean(normalized.restart || conn.retryCount >= 1)
+    const shouldRestart = Boolean(normalized.restart)
     if (shouldRestart) {
       conn.forceAcceptNextOffer = true
       conn.seenOfferChecksums.clear()
@@ -357,7 +357,7 @@ export class TeacherReceiverCore {
       if (conn.retryCount < MAX_RETRY_ATTEMPTS) {
         conn.retryCount++
         this.debugLog(`Retry gửi request_offer lần ${conn.retryCount} cho SV #${sId}`)
-        this.sendRequestOfferWithRetry(sId, { restart: true, isRecovery: normalized.isRecovery })
+        this.sendRequestOfferWithRetry(sId, { restart: normalized.restart, isRecovery: normalized.isRecovery })
       } else {
         conn.connectionState = 'disconnected'
         conn.onStateChange?.('disconnected')
@@ -439,9 +439,10 @@ export class TeacherReceiverCore {
     if (!conn || conn.disposed) return null
 
     const hadExistingPc = Boolean(conn.pc)
+    const preserveEarlyCandidates = !hadExistingPc || conn.hasRemoteOffer
     this.closePeerConnection(sId, {
       preserveOfferDedupe: true,
-      preservePendingCandidates: !hadExistingPc,
+      preservePendingCandidates: preserveEarlyCandidates,
     })
     const rtcConfig = await this.getRtcConfiguration()
     if (conn.disposed || this.connections.get(sId) !== conn) return null
@@ -564,6 +565,7 @@ export class TeacherReceiverCore {
       return
     }
 
+    conn.attemptStarted = true
     conn.forceAcceptNextOffer = false
     const pc = await this.setupPeerConnection(sId)
     if (!pc || conn.disposed) return
