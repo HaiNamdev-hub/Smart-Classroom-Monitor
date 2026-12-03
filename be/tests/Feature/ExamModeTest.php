@@ -124,6 +124,74 @@ class ExamModeTest extends TestCase
         $this->assertDatabaseHas('bai_kiem_tra_luot_lam', ['bai_tap_id' => $examId, 'sinh_vien_id' => $profileId]);
     }
 
+    public function test_hybrid_laptop_camera_counters_are_in_teacher_session_detail(): void
+    {
+        [$teacher, , $examId, $profileId] = $this->examFixture();
+        $this->configureHybrid($teacher, $examId);
+        $this->activateExam($examId);
+
+        DB::table('bai_kiem_tra_lua_chon_thiet_bi')->insert([
+            'bai_tap_id' => $examId,
+            'sinh_vien_id' => $profileId,
+            'loai_thiet_bi' => 'LAPTOP',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('bai_kiem_tra_luot_lam')->insert([
+            'bai_tap_id' => $examId,
+            'sinh_vien_id' => $profileId,
+            'bat_dau_luc' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $sessionId = DB::table('phien_giam_sat')->insertGetId([
+            'lop_hoc_id' => DB::table('bai_tap')->where('id', $examId)->value('lop_hoc_id'),
+            'bai_tap_id' => $examId,
+            'nguoi_tao_id' => $teacher->id,
+            'ten_phien' => 'Hybrid camera counter test',
+            'thoi_gian_bat_dau' => now()->subMinute(),
+            'trang_thai' => 'dang_dien_ra',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        foreach ([
+            'phat_hien_dien_thoai',
+            'phat_hien_dien_thoai',
+            'khong_co_khuon_mat',
+            'nhieu_khuon_mat',
+        ] as $index => $type) {
+            DB::table('canh_bao_camera')->insert([
+                'bai_tap_id' => $examId,
+                'sinh_vien_id' => $profileId,
+                'event_id' => (string) Str::uuid(),
+                'loai_canh_bao' => $type,
+                'evidence_status' => 'failed',
+                'created_at' => now()->addSeconds($index),
+                'updated_at' => now()->addSeconds($index),
+            ]);
+        }
+        DB::table('vi_pham_kiem_tra')->insert([
+            'bai_tap_id' => $examId,
+            'sinh_vien_id' => $profileId,
+            'event_id' => (string) Str::uuid(),
+            'lan_thu' => 1,
+            'loai_vi_pham' => 'roi_tab',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($teacher, 'sanctum')
+            ->getJson("/api/giang-vien/phien-giam-sat/{$sessionId}/chi-tiet")
+            ->assertOk()
+            ->assertJsonPath('data.phien.yeuCauCamera', false)
+            ->assertJsonPath('data.students.0.yeuCauCamera', true)
+            ->assertJsonPath('data.students.0.soLanViPham', 1)
+            ->assertJsonPath('data.students.0.soLanCamera', 2)
+            ->assertJsonPath('data.students.0.soLanDienThoai', 2)
+            ->assertJsonCount(5, 'data.recentAlerts');
+    }
+
     public function test_hybrid_pc_requires_active_supervision_and_does_not_require_camera(): void
     {
         [$teacher, $student, $examId, $profileId] = $this->examFixture();

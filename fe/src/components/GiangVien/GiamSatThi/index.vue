@@ -273,6 +273,7 @@ import { useRoute, useRouter } from 'vue-router'
 import api from '../../../services/api'
 import teacherReceiver from '../../../services/webrtc/teacherReceiver'
 import { getRtcConfiguration } from '../../../services/webrtc/iceConfig'
+import { createViolationCounterSync } from '../../../services/violationCounterSync'
 import StudentCamera from './StudentCamera.vue'
 
 const route = useRoute()
@@ -292,6 +293,8 @@ const recentAlerts = ref([])
 const reviewingEventIds = ref([])
 const reviewErrors = ref({})
 let sessionRefreshTimer = null
+let sessionDetailRequestSequence = 0
+const violationCounterSync = createViolationCounterSync()
 
 const keyword = ref('')
 const filterStatus = ref('all')
@@ -311,7 +314,8 @@ const liveCameraCount = computed(() => {
 
 const connectingCount = computed(() => {
   return students.value.filter((s) =>
-    s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa && s.webcamStatus === 'connecting'
+    s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa &&
+    ['connecting', 'connecting_slow'].includes(s.webcamStatus)
   ).length
 })
 
@@ -362,7 +366,9 @@ const filteredStudents = computed(() => {
     if (cameraRequired.value && filterStatus.value === 'submitted' && !s.daNopBai) return false
     if (cameraRequired.value && filterStatus.value === 'locked' && !s.biKhoa) return false
     if (cameraRequired.value && filterStatus.value === 'live' && (s.yeuCauCamera !== true || s.daNopBai || s.biKhoa || s.webcamStatus !== 'connected')) return false
-    if (cameraRequired.value && filterStatus.value === 'connecting' && (s.yeuCauCamera !== true || s.webcamStatus !== 'connecting')) return false
+    if (cameraRequired.value && filterStatus.value === 'connecting' && (
+      s.yeuCauCamera !== true || !['connecting', 'connecting_slow'].includes(s.webcamStatus)
+    )) return false
     if (cameraRequired.value && filterStatus.value === 'offline' && (
       s.yeuCauCamera !== true || s.daNopBai || s.biKhoa ||
       !['not_started', 'waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
@@ -462,13 +468,21 @@ async function fetchSessionDetail({ silent = false } = {}) {
   }
   if (loading.value) return
 
+  const requestSessionId = Number(phienId.value)
+  const requestSequence = ++sessionDetailRequestSequence
+  const counterRevisionAtRequest = violationCounterSync.beginRefresh(requestSessionId)
+
   if (!silent) {
     loading.value = true
     error.value = ''
   }
 
   try {
-    const res = await api.get(`/giang-vien/phien-giam-sat/${phienId.value}/chi-tiet`)
+    const res = await api.get(`/giang-vien/phien-giam-sat/${requestSessionId}/chi-tiet`)
+    if (
+      requestSequence !== sessionDetailRequestSequence ||
+      Number(phienId.value) !== requestSessionId
+    ) return
 
     if (res.data?.status === false) {
       throw new Error(res.data?.message || 'Không thể tải chi tiết phiên.')
@@ -480,14 +494,23 @@ async function fetchSessionDetail({ silent = false } = {}) {
     const previousStatuses = new Map(
       students.value.map((student) => [Number(student.sinhVienId), student.webcamStatus])
     )
+    const previousStudents = new Map(
+      students.value.map((student) => [Number(student.sinhVienId), student])
+    )
     const previousCameraStates = new Map(
       students.value.map((student) => [Number(student.sinhVienId), student.trangThaiCamera])
     )
     const previousAttemptStates = new Map(
       students.value.map((student) => [Number(student.sinhVienId), Boolean(student.attemptStarted)])
     )
-    students.value = (data.students || []).map((student) => {
-      const sId = Number(student.sinhVienId)
+    students.value = (data.students || []).map((apiStudent) => {
+      const sId = Number(apiStudent.sinhVienId)
+      const student = violationCounterSync.mergeRefreshStudent(
+        requestSessionId,
+        counterRevisionAtRequest,
+        previousStudents.get(sId),
+        apiStudent
+      )
       const prevCamState = previousCameraStates.get(sId)
       const attemptStarted = Boolean(student.attemptStarted || previousAttemptStates.get(sId))
       const resolvedCamState = student.trangThaiCamera === 'not_required'
@@ -518,6 +541,10 @@ async function fetchSessionDetail({ silent = false } = {}) {
       handleAlertReceived
     )
   } catch (err) {
+    if (
+      requestSequence !== sessionDetailRequestSequence ||
+      Number(phienId.value) !== requestSessionId
+    ) return
     if (silent) {
       if (import.meta.env.DEV) console.warn('[Giám sát thi] Làm mới trạng thái phiên thất bại:', err.message)
     } else {
@@ -551,6 +578,10 @@ function handleAlertReceived(alertData) {
   if (!student || (Number.isFinite(eventSessionId) && eventSessionId !== sessionId)) return
   if (isScreenshot && eventSessionId !== sessionId) return
   if (isScreenshot && !alertData.eventId) return
+
+  // Official violation broadcasts carry the DB's cumulative counter snapshot.
+  // Protection/review-only alerts do not, so they remain informational only.
+  violationCounterSync.applyBroadcast(sessionId, students.value, alertData)
 
   const eventId = alertData.eventId || `live_${Date.now()}`
   if (recentAlerts.value.some(alert => alert.id === eventId || alert.eventId === eventId)) return

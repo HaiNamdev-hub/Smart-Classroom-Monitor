@@ -37,11 +37,12 @@
           </div>
         </template>
 
-        <template v-else-if="connectionStatus === 'connecting'">
+        <template v-else-if="connectionStatus === 'connecting' || connectionStatus === 'connecting_slow'">
           <div class="status-box connecting">
             <div class="mini-spinner"></div>
-            <strong>Đang kết nối camera...</strong>
-            <small>Thiết lập WebRTC P2P ({{ connectingCountdown }}s)</small>
+            <strong>{{ connectionStatus === 'connecting_slow' ? 'Kết nối camera đang chậm...' : 'Đang kết nối camera...' }}</strong>
+            <small v-if="connectionStatus === 'connecting_slow'">WebRTC vẫn đang thiết lập; chưa xác nhận kết nối thất bại.</small>
+            <small v-else>Thiết lập WebRTC P2P ({{ connectingCountdown }}s)</small>
           </div>
         </template>
 
@@ -160,6 +161,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import teacherReceiver from '../../../services/webrtc/teacherReceiver'
+import { getConnectionTimeoutStatus } from '../../../services/webrtc/connectionTimeout'
 
 const props = defineProps({
   student: {
@@ -196,6 +198,7 @@ const latestAlertMessage = ref('')
 const connectingCountdown = ref(10)
 let connectingTimer = null
 let countdownInterval = null
+let retryTimer = null
 let alertClearTimer = null
 let peerConnected = false
 let trackListeners = []
@@ -207,6 +210,7 @@ const streamBadgeText = computed(() => {
   if (props.student.biKhoa) return 'Đã khóa'
   if (connectionStatus.value === 'connected') return 'TRỰC TIẾP'
   if (connectionStatus.value === 'connecting') return 'Đang nối...'
+  if (connectionStatus.value === 'connecting_slow') return 'Kết nối chậm'
   if (connectionStatus.value === 'camera_stopped') return 'Tắt cam'
   if (connectionStatus.value === 'disconnected' || connectionStatus.value === 'failed') return 'Mất kết nối'
   if (connectionStatus.value === 'not_started') return 'Chưa thi'
@@ -217,7 +221,7 @@ const streamBadgeClass = computed(() => {
   if (props.student.daNopBai) return 'badge-submitted'
   if (props.student.biKhoa) return 'badge-locked'
   if (connectionStatus.value === 'connected') return 'badge-live'
-  if (connectionStatus.value === 'connecting') return 'badge-connecting'
+  if (connectionStatus.value === 'connecting' || connectionStatus.value === 'connecting_slow') return 'badge-connecting'
   if (connectionStatus.value === 'camera_stopped') return 'badge-off'
   if (connectionStatus.value === 'disconnected' || connectionStatus.value === 'failed') return 'badge-error'
   return 'badge-waiting'
@@ -299,10 +303,14 @@ function startConnectingTimeout() {
   connectingTimer = setTimeout(() => {
     clearConnectingTimeout()
     if (connectionStatus.value === 'connecting') {
-      console.warn(`[StudentCamera] Hết thời gian chờ kết nối SV #${props.student.sinhVienId}`)
-      peerConnected = false
-      clearRemoteStream()
-      setConnectionStatus('disconnected')
+      const peerState = teacherReceiver.connections
+        .get(Number(props.student.sinhVienId))?.pc?.connectionState
+      const timeoutStatus = getConnectionTimeoutStatus(peerState)
+      if (timeoutStatus === 'failed') {
+        setConnectionStatus('failed')
+      } else {
+        setConnectionStatus('connecting_slow')
+      }
     }
   }, 10000)
 }
@@ -316,7 +324,8 @@ function handleRetry() {
 
   teacherReceiver.retryStudent(props.student.sinhVienId)
 
-  setTimeout(() => {
+  clearTimeout(retryTimer)
+  retryTimer = setTimeout(() => {
     retrying.value = false
   }, 2000)
 }
@@ -464,6 +473,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearConnectingTimeout()
+  clearTimeout(retryTimer)
   clearTimeout(alertClearTimer)
   emit('connection-state', { sinhVienId: props.student.sinhVienId, status: 'not_viewed' })
   teacherReceiver.stopWatching(props.student.sinhVienId)

@@ -1163,6 +1163,10 @@ public function ketThucPhien(
                 ->whereIn('sinh_vien_id', $studentProfileIds)
                 ->pluck('loai_thiet_bi', 'sinh_vien_id');
         }
+        $hasCameraParticipants = $cameraRequired || (
+            $examMode === ExamMode::HYBRID_PC_LAPTOP
+            && $deviceChoices->contains(ExamMode::DEVICE_LAPTOP)
+        );
 
         $attemptedProfileIds = $session->bai_tap_id && $studentProfileIds->isNotEmpty()
             ? DB::table('bai_kiem_tra_luot_lam')->where('bai_tap_id', $session->bai_tap_id)
@@ -1193,7 +1197,7 @@ public function ketThucPhien(
 
         // 3. Cảnh báo camera
         $cameraRecords = collect();
-        if ($cameraRequired && $session->bai_tap_id && $studentProfileIds->isNotEmpty()) {
+        if ($hasCameraParticipants && $session->bai_tap_id && $studentProfileIds->isNotEmpty()) {
             $cameraRecords = DB::table('canh_bao_camera')
                 ->where('bai_tap_id', $session->bai_tap_id)
                 ->whereIn('sinh_vien_id', $studentProfileIds)
@@ -1324,7 +1328,7 @@ public function ketThucPhien(
                         'evidenceUrl' => $imageId ? "/api/giang-vien/anh-man-hinh/{$imageId}/file" : null,
                     ];
                 });
-            if (!$cameraRequired) {
+            if (!$hasCameraParticipants) {
                 $camAlerts = collect();
             }
 
