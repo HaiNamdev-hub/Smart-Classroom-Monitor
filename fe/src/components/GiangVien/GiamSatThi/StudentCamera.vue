@@ -69,11 +69,19 @@
           </div>
         </template>
 
+        <template v-else-if="connectionStatus === 'not_started'">
+          <div class="status-box waiting">
+            <span class="icon">⏳</span>
+            <strong>Chưa tham gia thi</strong>
+            <small>Sinh viên chưa bắt đầu làm bài</small>
+          </div>
+        </template>
+
         <template v-else>
           <div class="status-box waiting">
             <span class="icon">📷</span>
-            <strong>Chờ camera</strong>
-            <small>Đang đợi sinh viên bật webcam</small>
+            <strong>Chờ Sinh viên bật camera</strong>
+            <small>Đang đợi tín hiệu camera sẵn sàng</small>
             <button
               type="button"
               class="retry-btn"
@@ -150,7 +158,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import teacherReceiver from '../../../services/webrtc/teacherReceiver'
 
 const props = defineProps({
@@ -164,11 +172,25 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['zoom', 'select', 'alert-received', 'connection-state'])
+const emit = defineEmits(['zoom', 'select', 'alert-received', 'connection-state', 'camera-ready'])
 
 const videoRef = ref(null)
 const stream = ref(null)
-const connectionStatus = ref('waiting') // 'waiting' | 'connecting' | 'connected' | 'disconnected' | 'failed' | 'camera_stopped'
+const localCameraReady = ref(false)
+const isEligible = computed(() =>
+  props.student.yeuCauCamera === true &&
+  !props.student.daNopBai &&
+  !props.student.biKhoa
+)
+const canAutoConnect = computed(() =>
+  isEligible.value &&
+  Boolean(props.student.attemptStarted) &&
+  (props.student.trangThaiCamera === 'ready' || localCameraReady.value)
+)
+const initialStatus = !props.student.attemptStarted
+  ? 'not_started'
+  : (props.student.trangThaiCamera === 'stopped' ? 'camera_stopped' : 'waiting')
+const connectionStatus = ref(initialStatus) // 'not_started' | 'waiting' | 'connecting' | 'connected' | 'disconnected' | 'failed' | 'camera_stopped'
 const retrying = ref(false)
 const latestAlertMessage = ref('')
 const connectingCountdown = ref(10)
@@ -187,6 +209,7 @@ const streamBadgeText = computed(() => {
   if (connectionStatus.value === 'connecting') return 'Đang nối...'
   if (connectionStatus.value === 'camera_stopped') return 'Tắt cam'
   if (connectionStatus.value === 'disconnected' || connectionStatus.value === 'failed') return 'Mất kết nối'
+  if (connectionStatus.value === 'not_started') return 'Chưa thi'
   return 'Chờ camera'
 })
 
@@ -313,9 +336,15 @@ function playVideoSafely(remoteStream) {
 }
 
 function startWatching() {
-  if (!props.phienId || !props.student.sinhVienId) return
+  if (!props.phienId || !props.student.sinhVienId || !isEligible.value) return
 
   teacherReceiver.watchStudent(props.student.sinhVienId, {
+    eligible: isEligible.value,
+    autoConnect: canAutoConnect.value,
+    onCameraReady: () => {
+      localCameraReady.value = true
+      emit('camera-ready', props.student.sinhVienId)
+    },
     onTrack: (remoteStream) => {
       observeRemoteStream(remoteStream)
       playVideoSafely(remoteStream)
@@ -384,6 +413,49 @@ function startWatching() {
     },
   })
 }
+
+watch(
+  () => [
+    props.student.attemptStarted,
+    props.student.trangThaiCamera,
+    props.student.daNopBai,
+    props.student.biKhoa,
+    props.student.yeuCauCamera,
+  ],
+  () => {
+    if (!isEligible.value) {
+      clearConnectingTimeout()
+      peerConnected = false
+      localCameraReady.value = false
+      clearRemoteStream()
+      teacherReceiver.stopWatching(props.student.sinhVienId)
+      return
+    }
+
+    if (!teacherReceiver.connections.has(Number(props.student.sinhVienId))) {
+      startWatching()
+      return
+    }
+
+    if (!props.student.attemptStarted && !localCameraReady.value) {
+      clearConnectingTimeout()
+      peerConnected = false
+      teacherReceiver.updateWatchEligibility(props.student.sinhVienId, { eligible: true, autoConnect: false })
+      setConnectionStatus('not_started')
+      return
+    }
+
+    if (canAutoConnect.value) {
+      teacherReceiver.updateWatchEligibility(props.student.sinhVienId, { eligible: true, autoConnect: true })
+      return
+    }
+
+    if (connectionStatus.value === 'not_started') {
+      setConnectionStatus(props.student.trangThaiCamera === 'stopped' ? 'camera_stopped' : 'waiting')
+    }
+    teacherReceiver.updateWatchEligibility(props.student.sinhVienId, { eligible: true, autoConnect: false })
+  }
+)
 
 onMounted(() => {
   emit('connection-state', { sinhVienId: props.student.sinhVienId, status: connectionStatus.value })

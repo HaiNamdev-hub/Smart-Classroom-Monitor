@@ -16,6 +16,7 @@ use App\Models\ThanhVienLop;
 use App\Support\ExamScoreAllocator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -1212,6 +1213,7 @@ public function ketThucPhien(
 
         // 4. Danh sách sinh viên tổng hợp
         $students = $members->map(function ($m) use (
+            $id,
             $submittedMap,
             $tabViolations,
             $cameraGrouped,
@@ -1254,6 +1256,25 @@ public function ketThucPhien(
                 ];
             }
 
+            $attemptStarted = $profileId ? in_array((int) $profileId, $attemptedProfileIds, true) : false;
+            $cameraStatus = 'not_required';
+            if ($studentCameraRequired) {
+                if ($daNop || $isLocked) {
+                    $cameraStatus = 'stopped';
+                } elseif (!$attemptStarted || !$profileId) {
+                    $cameraStatus = 'waiting';
+                } else {
+                    try {
+                        $cachedCamState = Cache::get("webrtc:cam:{$id}:{$profileId}");
+                        $cameraStatus = in_array($cachedCamState, ['ready', 'stopped'], true)
+                            ? $cachedCamState
+                            : 'waiting';
+                    } catch (\Throwable) {
+                        $cameraStatus = 'waiting';
+                    }
+                }
+            }
+
             return [
                 'thanhVienId' => $m->id,
                 'sinhVienId' => $profile?->id,
@@ -1261,10 +1282,10 @@ public function ketThucPhien(
                 'hoTen' => $profile?->nguoiDung?->ho_ten ?? 'Sinh viên',
                 'email' => $profile?->nguoiDung?->email ?? '',
                 'daNopBai' => $daNop,
-                'attemptStarted' => $profileId ? in_array((int) $profileId, $attemptedProfileIds, true) : false,
+                'attemptStarted' => $attemptStarted,
                 'hinhThucThamGia' => $deviceChoice,
                 'yeuCauCamera' => $studentCameraRequired,
-                'trangThaiCamera' => $studentCameraRequired ? 'unknown' : 'not_required',
+                'trangThaiCamera' => $cameraStatus,
                 'soLanViPham' => $tabCount,
                 'soLanCamera' => $otherCamCount,
                 'soLanDienThoai' => $phoneCount,

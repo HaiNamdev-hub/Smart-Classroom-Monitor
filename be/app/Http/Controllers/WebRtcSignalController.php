@@ -9,6 +9,7 @@ use App\Models\ThanhVienLop;
 use App\Support\ExamMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
 class WebRtcSignalController extends Controller
@@ -141,6 +142,18 @@ class WebRtcSignalController extends Controller
             type: $type,
             data: $data
         ))->toOthers();
+
+        if (in_array($type, ['camera_ready', 'offer', 'camera_stopped'], true)) {
+            try {
+                Cache::put(
+                    "webrtc:cam:{$phienId}:{$sinhVienId}",
+                    $type === 'camera_stopped' ? 'stopped' : 'ready',
+                    now()->addMinutes(45)
+                );
+            } catch (\Throwable) {
+                // Keep signaling resilient even if cache backend is unavailable.
+            }
+        }
 
         return response()->json([
             'status' => true,

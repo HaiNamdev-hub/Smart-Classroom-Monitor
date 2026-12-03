@@ -1687,6 +1687,10 @@ async function submitExam(auto = false) {
     }
 
     submitted = true
+    stopWebRtcSessionBootstrap()
+    webrtcConnected.value = false
+    examCameraStream.value = null
+    studentSender.disconnect()
     await removeLocalDraftBackup().catch(() => {})
     submitReturnFocusRef.value = null
     showConfirm.value = false

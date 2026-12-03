@@ -162,6 +162,7 @@
               @zoom="openZoomModal"
               @alert-received="handleAlertReceived"
               @connection-state="handleConnectionState"
+              @camera-ready="handleStudentCameraReady"
             />
           </div>
 
@@ -317,7 +318,7 @@ const connectingCount = computed(() => {
 const offlineCount = computed(() => {
   return students.value.filter((s) =>
     s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa &&
-    ['waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
+    ['not_started', 'waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
   ).length
 })
 
@@ -364,7 +365,7 @@ const filteredStudents = computed(() => {
     if (cameraRequired.value && filterStatus.value === 'connecting' && (s.yeuCauCamera !== true || s.webcamStatus !== 'connecting')) return false
     if (cameraRequired.value && filterStatus.value === 'offline' && (
       s.yeuCauCamera !== true || s.daNopBai || s.biKhoa ||
-      !['waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
+      !['not_started', 'waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
     )) return false
 
     // 3. Lọc theo vi phạm
@@ -479,18 +480,43 @@ async function fetchSessionDetail({ silent = false } = {}) {
     const previousStatuses = new Map(
       students.value.map((student) => [Number(student.sinhVienId), student.webcamStatus])
     )
-    students.value = (data.students || []).map((student) => ({
-      ...student,
-      webcamStatus: student.trangThaiCamera === 'not_required'
+    const previousCameraStates = new Map(
+      students.value.map((student) => [Number(student.sinhVienId), student.trangThaiCamera])
+    )
+    const previousAttemptStates = new Map(
+      students.value.map((student) => [Number(student.sinhVienId), Boolean(student.attemptStarted)])
+    )
+    students.value = (data.students || []).map((student) => {
+      const sId = Number(student.sinhVienId)
+      const prevCamState = previousCameraStates.get(sId)
+      const attemptStarted = Boolean(student.attemptStarted || previousAttemptStates.get(sId))
+      const resolvedCamState = student.trangThaiCamera === 'not_required'
         ? 'not_required'
-        : (previousStatuses.get(Number(student.sinhVienId)) || 'waiting'),
-    }))
+        : ((student.daNopBai || student.biKhoa)
+            ? 'stopped'
+            : (student.trangThaiCamera === 'ready' || (prevCamState === 'ready' && student.trangThaiCamera === 'waiting')
+                ? 'ready'
+                : student.trangThaiCamera))
+      return {
+        ...student,
+        attemptStarted,
+        trangThaiCamera: resolvedCamState,
+        webcamStatus: resolvedCamState === 'not_required'
+          ? 'not_required'
+          : (previousStatuses.get(sId) || (attemptStarted ? 'waiting' : 'not_started')),
+      }
+    })
     recentAlerts.value = data.recentAlerts || []
     cameraPage.value = Math.min(cameraPage.value, totalCameraPages.value)
 
     // Khởi tạo receiver với phienId
     teacherReceiver.setPhienId(phienId.value)
-    teacherReceiver.watchSessionAlerts(students.value.map((student) => student.sinhVienId), handleAlertReceived)
+    teacherReceiver.watchSessionAlerts(
+      students.value
+        .filter((student) => student.attemptStarted && !student.daNopBai)
+        .map((student) => student.sinhVienId),
+      handleAlertReceived
+    )
   } catch (err) {
     if (silent) {
       if (import.meta.env.DEV) console.warn('[Giám sát thi] Làm mới trạng thái phiên thất bại:', err.message)
@@ -506,6 +532,13 @@ async function fetchSessionDetail({ silent = false } = {}) {
 function handleConnectionState({ sinhVienId, status }) {
   const student = students.value.find((item) => Number(item.sinhVienId) === Number(sinhVienId))
   if (student) student.webcamStatus = status
+}
+
+function handleStudentCameraReady(sinhVienId) {
+  const student = students.value.find((item) => Number(item.sinhVienId) === Number(sinhVienId))
+  if (!student || student.daNopBai || student.biKhoa || student.yeuCauCamera !== true) return
+  student.attemptStarted = true
+  student.trangThaiCamera = 'ready'
 }
 
 function handleAlertReceived(alertData) {
