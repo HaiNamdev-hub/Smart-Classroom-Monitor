@@ -37,27 +37,11 @@
           </div>
         </template>
 
-        <template v-else-if="connectionStatus === 'camera_ready'">
-          <div class="status-box connecting">
-            <div class="mini-spinner"></div>
-            <strong>Camera sẵn sàng</strong>
-            <small>Đang chuẩn bị kết nối WebRTC ({{ connectingCountdown }}s)</small>
-          </div>
-        </template>
-
         <template v-else-if="connectionStatus === 'connecting'">
           <div class="status-box connecting">
             <div class="mini-spinner"></div>
-            <strong>Đang kết nối...</strong>
+            <strong>Đang kết nối camera...</strong>
             <small>Thiết lập WebRTC P2P ({{ connectingCountdown }}s)</small>
-          </div>
-        </template>
-
-        <template v-else-if="connectionStatus === 'recovering'">
-          <div class="status-box connecting">
-            <div class="mini-spinner"></div>
-            <strong>Đang phục hồi kết nối</strong>
-            <small>Đang thương lượng lại WebRTC ({{ connectingCountdown }}s)</small>
           </div>
         </template>
 
@@ -72,7 +56,7 @@
         <template v-else-if="connectionStatus === 'disconnected' || connectionStatus === 'failed'">
           <div class="status-box error">
             <span class="icon">⚠️</span>
-            <strong>Mất kết nối</strong>
+            <strong>Chưa nhận được tín hiệu</strong>
             <small>WebRTC timeout hoặc chưa phản hồi</small>
             <button
               type="button"
@@ -85,18 +69,10 @@
           </div>
         </template>
 
-        <template v-else-if="connectionStatus === 'not_started'">
-          <div class="status-box waiting">
-            <span class="icon">⏳</span>
-            <strong>Chưa tham gia thi</strong>
-            <small>Sinh viên chưa bắt đầu làm bài</small>
-          </div>
-        </template>
-
         <template v-else>
           <div class="status-box waiting">
             <span class="icon">📷</span>
-            <strong>Chưa bật camera</strong>
+            <strong>Chờ camera</strong>
             <small>Đang đợi sinh viên bật webcam</small>
             <button
               type="button"
@@ -174,14 +150,8 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import teacherReceiver from '../../../services/webrtc/teacherReceiver'
-import latencyTracker from '../../../services/webrtc/latencyMetrics'
-import {
-  CAMERA_CONNECTING_TIMEOUT_MS,
-  CAMERA_RECOVERY_TIMEOUT_MS,
-  resolveCameraUiStatus,
-} from '../../../services/webrtc/cameraUiState'
 
 const props = defineProps({
   student: {
@@ -198,42 +168,33 @@ const emit = defineEmits(['zoom', 'select', 'alert-received', 'connection-state'
 
 const videoRef = ref(null)
 const stream = ref(null)
-const initialPeerState = props.student.attemptStarted ? 'waiting' : 'not_started'
-const connectionStatus = ref(initialPeerState) // 'not_started' | 'waiting' | 'camera_ready' | 'connecting' | 'recovering' | 'connected' | 'disconnected' | 'failed' | 'camera_stopped'
+const connectionStatus = ref('waiting') // 'waiting' | 'connecting' | 'connected' | 'disconnected' | 'failed' | 'camera_stopped'
 const retrying = ref(false)
 const latestAlertMessage = ref('')
-const connectingCountdown = ref(Math.ceil(CAMERA_CONNECTING_TIMEOUT_MS / 1000))
+const connectingCountdown = ref(10)
 let connectingTimer = null
 let countdownInterval = null
-let retryResetTimer = null
 let alertClearTimer = null
-let peerState = initialPeerState
-let hasTimedOut = false
-let hasVideoFrameEvidence = false
+let peerConnected = false
 let trackListeners = []
-let videoDomListeners = []
-let videoFrameCallbackId = null
 
 const hasRecentWarning = computed(() => !!latestAlertMessage.value)
 
 const streamBadgeText = computed(() => {
   if (props.student.daNopBai) return 'Đã nộp bài'
   if (props.student.biKhoa) return 'Đã khóa'
-  if (connectionStatus.value === 'connected') return 'Đang truyền webcam'
-  if (connectionStatus.value === 'camera_ready') return 'Camera sẵn sàng'
-  if (connectionStatus.value === 'connecting') return 'Đang kết nối'
-  if (connectionStatus.value === 'recovering') return 'Đang phục hồi kết nối'
+  if (connectionStatus.value === 'connected') return 'TRỰC TIẾP'
+  if (connectionStatus.value === 'connecting') return 'Đang nối...'
   if (connectionStatus.value === 'camera_stopped') return 'Tắt cam'
   if (connectionStatus.value === 'disconnected' || connectionStatus.value === 'failed') return 'Mất kết nối'
-  if (connectionStatus.value === 'not_started') return 'Chưa tham gia thi'
-  return 'Chưa bật camera'
+  return 'Chờ camera'
 })
 
 const streamBadgeClass = computed(() => {
   if (props.student.daNopBai) return 'badge-submitted'
   if (props.student.biKhoa) return 'badge-locked'
   if (connectionStatus.value === 'connected') return 'badge-live'
-  if (['camera_ready', 'connecting', 'recovering'].includes(connectionStatus.value)) return 'badge-connecting'
+  if (connectionStatus.value === 'connecting') return 'badge-connecting'
   if (connectionStatus.value === 'camera_stopped') return 'badge-off'
   if (connectionStatus.value === 'disconnected' || connectionStatus.value === 'failed') return 'badge-error'
   return 'badge-waiting'
@@ -259,76 +220,40 @@ function setConnectionStatus(status) {
   emit('connection-state', { sinhVienId: props.student.sinhVienId, status })
 }
 
-function updateVideoStatus() {
+function updateVideoStatus(fallback = 'connecting') {
   const videoTracks = stream.value?.getVideoTracks?.() || []
-  const hasLiveTrack = videoTracks.some((track) => track.readyState === 'live')
-  const hasUnmutedTrack = videoTracks.some((track) => track.readyState === 'live' && !track.muted)
-  const videoEl = videoRef.value
-  const hasVideoPlayback = Boolean(
-    videoEl &&
-    stream.value &&
-    videoEl.srcObject === stream.value &&
-    (hasVideoFrameEvidence || videoEl.readyState >= 2 || videoEl.videoWidth > 0)
-  )
-
-  const resolved = resolveCameraUiStatus({
-    attemptStarted: Boolean(props.student.attemptStarted),
-    peerState,
-    hasLiveTrack,
-    hasUnmutedTrack,
-    hasVideoPlayback,
-    hasTimedOut,
-  })
-
-  if (resolved === 'connected') {
+  const hasLiveVideo = videoTracks.some((track) => track.readyState === 'live' && !track.muted)
+  if (peerConnected && hasLiveVideo) {
     clearConnectingTimeout()
     setConnectionStatus('connected')
     return
   }
-
-  if (resolved === 'camera_ready' || resolved === 'connecting' || resolved === 'recovering') {
-    setConnectionStatus(resolved)
-    startConnectingTimeout(resolved === 'recovering' ? CAMERA_RECOVERY_TIMEOUT_MS : CAMERA_CONNECTING_TIMEOUT_MS)
+  if (fallback === 'disconnected' || fallback === 'failed' || fallback === 'camera_stopped') {
+    setConnectionStatus(fallback)
     return
   }
-
-  clearConnectingTimeout()
-  setConnectionStatus(resolved)
-}
-
-function detachTrackListeners() {
-  trackListeners.forEach(({ track, event, handler }) => track.removeEventListener(event, handler))
-  trackListeners = []
-}
-
-function detachVideoDomListeners() {
-  if (videoRef.value && videoFrameCallbackId !== null && typeof videoRef.value.cancelVideoFrameCallback === 'function') {
-    videoRef.value.cancelVideoFrameCallback(videoFrameCallbackId)
-  }
-  videoFrameCallbackId = null
-  videoDomListeners.forEach(({ el, event, handler }) => el.removeEventListener(event, handler))
-  videoDomListeners = []
+  setConnectionStatus('connecting')
+  startConnectingTimeout()
 }
 
 function clearRemoteStream() {
-  detachTrackListeners()
-  detachVideoDomListeners()
-  hasVideoFrameEvidence = false
+  trackListeners.forEach(({ track, event, handler }) => track.removeEventListener(event, handler))
+  trackListeners = []
   stream.value = null
   if (videoRef.value) videoRef.value.srcObject = null
 }
 
 function observeRemoteStream(remoteStream) {
-  detachTrackListeners()
-  hasVideoFrameEvidence = false
+  clearRemoteStream()
   stream.value = remoteStream
   for (const track of remoteStream.getVideoTracks()) {
     for (const event of ['unmute', 'mute', 'ended']) {
       const handler = () => {
-        if (event === 'unmute' && videoRef.value && videoRef.value.paused) {
-          videoRef.value.play().catch(() => {})
+        if (event === 'ended') {
+          peerConnected = false
+          updateVideoStatus('disconnected')
         }
-        updateVideoStatus()
+        else updateVideoStatus()
       }
       track.addEventListener(event, handler)
       trackListeners.push({ track, event, handler })
@@ -337,10 +262,10 @@ function observeRemoteStream(remoteStream) {
   updateVideoStatus()
 }
 
-function startConnectingTimeout(timeoutMs = CAMERA_CONNECTING_TIMEOUT_MS) {
+function startConnectingTimeout() {
   if (connectingTimer !== null) return
   clearConnectingTimeout()
-  connectingCountdown.value = Math.ceil(timeoutMs / 1000)
+  connectingCountdown.value = 10
 
   countdownInterval = setInterval(() => {
     if (connectingCountdown.value > 1) {
@@ -350,89 +275,40 @@ function startConnectingTimeout(timeoutMs = CAMERA_CONNECTING_TIMEOUT_MS) {
 
   connectingTimer = setTimeout(() => {
     clearConnectingTimeout()
-    if (['camera_ready', 'connecting', 'recovering'].includes(connectionStatus.value)) {
+    if (connectionStatus.value === 'connecting') {
       console.warn(`[StudentCamera] Hết thời gian chờ kết nối SV #${props.student.sinhVienId}`)
-      hasTimedOut = true
-      updateVideoStatus()
+      peerConnected = false
+      clearRemoteStream()
+      setConnectionStatus('disconnected')
     }
-  }, timeoutMs)
+  }, 10000)
 }
 
 function handleRetry() {
   if (retrying.value) return
   retrying.value = true
-  hasTimedOut = false
-  peerState = 'connecting'
-  clearConnectingTimeout()
-  updateVideoStatus()
+  peerConnected = false
+  setConnectionStatus('connecting')
+  startConnectingTimeout()
 
   teacherReceiver.retryStudent(props.student.sinhVienId)
 
-  clearTimeout(retryResetTimer)
-  retryResetTimer = setTimeout(() => {
+  setTimeout(() => {
     retrying.value = false
   }, 2000)
 }
 
-function scheduleFirstFrameProbe(videoEl, remoteStream) {
-  if (typeof videoEl.requestVideoFrameCallback === 'function') {
-    videoFrameCallbackId = videoEl.requestVideoFrameCallback(() => {
-      videoFrameCallbackId = null
-      if (videoRef.value !== videoEl || stream.value !== remoteStream) return
-      hasVideoFrameEvidence = true
-      latencyTracker.mark(props.student.sinhVienId, 'first_video_frame_rendered', { overwrite: false })
-      updateVideoStatus()
-    })
-  }
-}
-
 function playVideoSafely(remoteStream) {
   nextTick(() => {
-    const videoEl = videoRef.value
-    if (!videoEl || stream.value !== remoteStream) return
-
-    detachVideoDomListeners()
-    if (videoEl.srcObject !== remoteStream) {
-      videoEl.srcObject = remoteStream
-    }
-
-    const markPlayback = (markFirstFrame = false) => {
-      if (videoRef.value !== videoEl || stream.value !== remoteStream) return
-      if (videoEl.readyState >= 2 || markFirstFrame) {
-        hasVideoFrameEvidence = true
+    if (videoRef.value) {
+      videoRef.value.srcObject = remoteStream
+      videoRef.value.onloadedmetadata = () => {
+        videoRef.value.play().catch((err) => {
+          console.warn('[StudentCamera] Tự động phát video:', err.message)
+        })
       }
-      if (markFirstFrame && typeof videoEl.requestVideoFrameCallback !== 'function') {
-        latencyTracker.mark(props.student.sinhVienId, 'first_video_frame_rendered', { overwrite: false })
-      }
-      updateVideoStatus()
+      videoRef.value.play().catch(() => {})
     }
-
-    const onLoadedMetadata = () => {
-      videoEl.play().catch((err) => {
-        console.warn('[StudentCamera] Tự động phát video:', err.message)
-      })
-    }
-    const onLoadedData = () => markPlayback(false)
-    const onPlaying = () => markPlayback(true)
-    const onEmptied = () => {
-      if (videoRef.value !== videoEl) return
-      hasVideoFrameEvidence = false
-      updateVideoStatus()
-    }
-
-    for (const [event, handler] of [
-      ['loadedmetadata', onLoadedMetadata],
-      ['loadeddata', onLoadedData],
-      ['playing', onPlaying],
-      ['emptied', onEmptied],
-    ]) {
-      videoEl.addEventListener(event, handler)
-      videoDomListeners.push({ el: videoEl, event, handler })
-    }
-
-    scheduleFirstFrameProbe(videoEl, remoteStream)
-    videoEl.play().catch(() => {})
-    updateVideoStatus()
   })
 }
 
@@ -440,58 +316,39 @@ function startWatching() {
   if (!props.phienId || !props.student.sinhVienId) return
 
   teacherReceiver.watchStudent(props.student.sinhVienId, {
-    attemptStarted: Boolean(props.student.attemptStarted),
     onTrack: (remoteStream) => {
-      hasTimedOut = false
       observeRemoteStream(remoteStream)
       playVideoSafely(remoteStream)
     },
 
     onStateChange: (state) => {
       if (state === 'camera_stopped') {
-        peerState = 'camera_stopped'
-        hasTimedOut = false
+        clearConnectingTimeout()
+        peerConnected = false
         clearRemoteStream()
-        updateVideoStatus()
+        setConnectionStatus('camera_stopped')
       } else if (state === 'camera_ready') {
-        if (['not_started', 'waiting', 'disconnected', 'failed', 'camera_stopped'].includes(peerState)) {
-          clearConnectingTimeout()
-        }
-        peerState = 'camera_ready'
-        hasTimedOut = false
-        updateVideoStatus()
-      } else if (state === 'connecting') {
-        if (['not_started', 'waiting', 'camera_ready', 'disconnected', 'failed', 'camera_stopped'].includes(peerState)) {
-          clearConnectingTimeout()
-        }
-        peerState = 'connecting'
-        hasTimedOut = false
-        updateVideoStatus()
-      } else if (state === 'recovering') {
-        if (['not_started', 'waiting', 'camera_ready', 'disconnected', 'failed', 'camera_stopped'].includes(peerState)) {
-          clearConnectingTimeout()
-        }
-        peerState = 'recovering'
-        hasTimedOut = false
-        updateVideoStatus()
-      } else if (state === 'not_started') {
-        peerState = 'not_started'
-        hasTimedOut = false
-        updateVideoStatus()
+        peerConnected = false
+        setConnectionStatus('connecting')
+        startConnectingTimeout()
       } else if (state === 'connected') {
-        peerState = 'connected'
-        hasTimedOut = false
+        peerConnected = true
         updateVideoStatus()
       } else if (state === 'disconnected') {
-        peerState = 'disconnected'
-        updateVideoStatus()
+        clearConnectingTimeout()
+        peerConnected = false
+        setConnectionStatus('disconnected')
       } else if (state === 'failed') {
-        peerState = 'failed'
+        clearConnectingTimeout()
+        peerConnected = false
         clearRemoteStream()
-        updateVideoStatus()
+        setConnectionStatus('failed')
+      } else if (state === 'connecting') {
+        peerConnected = false
+        setConnectionStatus('connecting')
+        startConnectingTimeout()
       } else {
-        peerState = state
-        updateVideoStatus()
+        setConnectionStatus(state)
       }
     },
 
@@ -528,24 +385,6 @@ function startWatching() {
   })
 }
 
-watch(() => props.student.attemptStarted, (started) => {
-  const isStarted = Boolean(started)
-  teacherReceiver.updateStudentAttemptState(props.student.sinhVienId, isStarted)
-  if (!isStarted && peerState === 'waiting') {
-    peerState = 'not_started'
-  } else if (isStarted && peerState === 'not_started') {
-    peerState = 'waiting'
-  }
-  updateVideoStatus()
-})
-
-watch(() => props.student.daNopBai, (submitted) => {
-  if (!submitted) return
-  clearConnectingTimeout()
-  teacherReceiver.stopWatching(props.student.sinhVienId)
-  clearRemoteStream()
-})
-
 onMounted(() => {
   emit('connection-state', { sinhVienId: props.student.sinhVienId, status: connectionStatus.value })
   startWatching()
@@ -553,7 +392,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearConnectingTimeout()
-  clearTimeout(retryResetTimer)
   clearTimeout(alertClearTimer)
   emit('connection-state', { sinhVienId: props.student.sinhVienId, status: 'not_viewed' })
   teacherReceiver.stopWatching(props.student.sinhVienId)
@@ -614,14 +452,11 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
-  opacity: 0;
-  pointer-events: none;
+  display: none;
 }
 
 .video-container video.active {
-  opacity: 1;
-  pointer-events: auto;
+  display: block;
 }
 
 /* PLACEHOLDER KHI KHÔNG CÓ VIDEO */

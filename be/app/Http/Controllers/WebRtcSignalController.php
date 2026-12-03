@@ -9,7 +9,6 @@ use App\Models\ThanhVienLop;
 use App\Support\ExamMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class WebRtcSignalController extends Controller
@@ -40,7 +39,6 @@ class WebRtcSignalController extends Controller
                     'offer',
                     'answer',
                     'candidate',
-                    'candidates',
                     'camera_ready',
                     'camera_stopped',
                     'request_offer',
@@ -123,8 +121,8 @@ class WebRtcSignalController extends Controller
         }
 
         $allowedTypes = $isTeacher
-            ? ['answer', 'candidate', 'candidates', 'request_offer']
-            : ['offer', 'candidate', 'candidates', 'camera_ready', 'camera_stopped'];
+            ? ['answer', 'candidate', 'request_offer']
+            : ['offer', 'candidate', 'camera_ready', 'camera_stopped'];
 
         if (!in_array($type, $allowedTypes, true)) {
             return response()->json([
@@ -136,35 +134,13 @@ class WebRtcSignalController extends Controller
         $senderRole = $isTeacher ? 'teacher' : 'student';
 
         // 4. Phát tín hiệu qua Reverb WebSocket (loại trừ chính socket người gửi)
-        try {
-            broadcast(new WebRtcSignalEvent(
-                phienId: $phienId,
-                sinhVienId: $sinhVienId,
-                senderRole: $senderRole,
-                type: $type,
-                data: $data
-            ))->toOthers();
-        } catch (\Throwable $e) {
-            Log::error('WebRTC signaling broadcast failed', [
-                'phien_id' => $phienId,
-                'sinh_vien_id' => $sinhVienId,
-                'sender_role' => $senderRole,
-                'signal_type' => $type,
-                'sdp_bytes' => is_array($data) && isset($data['sdp']) && is_string($data['sdp'])
-                    ? strlen($data['sdp'])
-                    : null,
-                'candidate_count' => $type === 'candidates' && is_array($data)
-                    ? count($data)
-                    : ($type === 'candidate' ? 1 : null),
-                'exception' => $e::class,
-                'message' => substr($e->getMessage(), 0, 240),
-            ]);
-
-            return response()->json([
-                'status' => false,
-                'message' => 'Máy chủ signaling WebSocket tạm thời gián đoạn hoặc quá tải.',
-            ], 503);
-        }
+        broadcast(new WebRtcSignalEvent(
+            phienId: $phienId,
+            sinhVienId: $sinhVienId,
+            senderRole: $senderRole,
+            type: $type,
+            data: $data
+        ))->toOthers();
 
         return response()->json([
             'status' => true,
@@ -193,14 +169,6 @@ class WebRtcSignalController extends Controller
                     'data.usernameFragment' => ['nullable', 'string', 'max:255'],
                 ]);
             }
-        } elseif ($type === 'candidates') {
-            $request->validate([
-                'data' => ['required', 'array', 'min:1', 'max:24'],
-                'data.*.candidate' => ['required', 'string', 'max:4096'],
-                'data.*.sdpMid' => ['nullable', 'string', 'max:255'],
-                'data.*.sdpMLineIndex' => ['nullable', 'integer', 'min:0', 'max:65535'],
-                'data.*.usernameFragment' => ['nullable', 'string', 'max:255'],
-            ]);
         } elseif ($type === 'request_offer') {
             if ($request->filled('data')) {
                 $request->validate([
