@@ -52,6 +52,8 @@ return [
     'turn' => [
         'urls' => array_values(array_filter(array_map('trim', explode(',', env('WEBRTC_TURN_URLS', ''))))),
         'shared_secret' => env('WEBRTC_TURN_SHARED_SECRET'),
+        'username' => env('WEBRTC_TURN_USERNAME'),
+        'credential' => env('WEBRTC_TURN_CREDENTIAL'),
         'ttl_minutes' => (int) env('WEBRTC_TURN_TTL_MINUTES', 10),
     ],
 

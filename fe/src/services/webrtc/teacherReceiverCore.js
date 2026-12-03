@@ -1,5 +1,6 @@
 import { inspectSdp, logSdpDiagnostics, prepareRemoteDescription } from './sdpDiagnostics.js'
 import latencyTracker from './latencyMetrics.js'
+import { createCandidateBatcher, postWebRtcSignal } from './signalTransport.js'
 
 const DUPLICATE_OFFER_COOLDOWN_MS = 1500
 const RETRY_INTERVAL_MS = 4000
@@ -175,7 +176,7 @@ export class TeacherReceiverCore {
   /**
    * Theo dõi webcam của một Sinh viên (tách biệt hoàn toàn với alert subscription).
    */
-  watchStudent(sinhVienId, { onTrack, onStateChange, onAlert } = {}) {
+  watchStudent(sinhVienId, { onTrack, onStateChange, onAlert, attemptStarted = true } = {}) {
     if (!this.phienId || !sinhVienId) {
       console.warn('[WebRTC Receiver] Thiếu phienId hoặc sinhVienId')
       return
@@ -205,10 +206,11 @@ export class TeacherReceiverCore {
       answerSentForLastOffer: false,
       forceAcceptNextOffer: false,
       seenOfferChecksums: new Set(),
+      attemptStarted: Boolean(attemptStarted),
       onTrack,
       onStateChange,
       onAlert,
-      connectionState: 'idle',
+      connectionState: attemptStarted ? 'waiting' : 'not_started',
       retryTimer: null,
       recoveryTimer: null,
       negotiationTimer: null,
@@ -216,9 +218,21 @@ export class TeacherReceiverCore {
       recoveryCount: 0,
       subscribed: false,
       disposed: false,
+      candidateBatcher: createCandidateBatcher({
+        setTimeoutFn: this.setTimeoutFn,
+        clearTimeoutFn: this.clearTimeoutFn,
+        sendBatch: (items) => {
+          if (!Array.isArray(items) || items.length === 0) return Promise.resolve(true)
+          if (items.length === 1) {
+            return this.sendSignal(sId, 'candidate', items[0])
+          }
+          return this.sendSignal(sId, 'candidates', items)
+        },
+      }),
     }
 
     this.connections.set(sId, conn)
+    void this.getRtcConfiguration?.().catch(() => {})
 
     const channelName = `exam-monitor.${this.phienId}.student.${sId}`
 
@@ -240,7 +254,7 @@ export class TeacherReceiverCore {
         if (conn.disposed || this.connections.get(sId) !== conn) return
         this.debugLog(`Kênh đã subscribed thành công: ${channelName}`)
         conn.subscribed = true
-        this.sendRequestOfferWithRetry(sId)
+        this.sendRequestOfferWithRetry(sId, { restart: false, isRecovery: false })
       }
 
       conn.errorCallback = (error) => {
@@ -294,7 +308,9 @@ export class TeacherReceiverCore {
       conn.seenOfferChecksums.clear()
     }
 
-    const nextState = normalized.isRecovery ? 'recovering' : 'connecting'
+    const nextState = normalized.isRecovery
+      ? 'recovering'
+      : (conn.attemptStarted ? 'connecting' : 'not_started')
     conn.connectionState = nextState
     conn.onStateChange?.(nextState)
 
@@ -324,10 +340,17 @@ export class TeacherReceiverCore {
             this.closePeerConnection(sId)
             this.sendRequestOfferWithRetry(sId, { restart: true, isRecovery: true })
           } else {
-            conn.connectionState = 'disconnected'
-            conn.onStateChange?.('disconnected')
+            conn.connectionState = conn.attemptStarted ? 'disconnected' : 'not_started'
+            conn.onStateChange?.(conn.connectionState)
           }
         }, ACTIVE_ICE_GRACE_MS)
+        return
+      }
+
+      // Sinh viên chưa bắt đầu làm bài -> không spam retry và không báo Mất kết nối
+      if (!conn.attemptStarted) {
+        conn.connectionState = 'not_started'
+        conn.onStateChange?.('not_started')
         return
       }
 
@@ -366,14 +389,24 @@ export class TeacherReceiverCore {
         await this.handleRemoteCandidate(sId, data)
         break
 
+      case 'candidates':
+        if (Array.isArray(data)) {
+          for (const candidateItem of data) {
+            await this.handleRemoteCandidate(sId, candidateItem)
+          }
+        }
+        break
+
       case 'camera_ready': {
         this.debugLog(`SV #${sId} camera sẵn sàng. Yêu cầu tạo Offer...`)
         this.latencyTracker.mark(sId, 'camera_ready_received')
         const hadExistingPc = Boolean(conn.pc)
+        conn.attemptStarted = true
         conn.retryCount = 0
         conn.recoveryCount = 0
         this.closePeerConnection(sId)
-        conn.onStateChange?.('connecting')
+        conn.connectionState = 'camera_ready'
+        conn.onStateChange?.('camera_ready')
         this.sendRequestOfferWithRetry(sId, { restart: hadExistingPc, isRecovery: false })
         break
       }
@@ -405,13 +438,19 @@ export class TeacherReceiverCore {
     const conn = this.connections.get(sId)
     if (!conn || conn.disposed) return null
 
-    this.closePeerConnection(sId, { preserveOfferDedupe: true })
+    const hadExistingPc = Boolean(conn.pc)
+    this.closePeerConnection(sId, {
+      preserveOfferDedupe: true,
+      preservePendingCandidates: !hadExistingPc,
+    })
     const rtcConfig = await this.getRtcConfiguration()
     if (conn.disposed || this.connections.get(sId) !== conn) return null
 
     const pc = this.createPeerConnection({ iceServers: rtcConfig.iceServers })
     conn.pc = pc
-    conn.pendingCandidates = []
+    if (!Array.isArray(conn.pendingCandidates)) {
+      conn.pendingCandidates = []
+    }
 
     pc.ontrack = (event) => {
       if (conn.disposed || conn.pc !== pc) return
@@ -429,7 +468,14 @@ export class TeacherReceiverCore {
         const payload = typeof event.candidate.toJSON === 'function'
           ? event.candidate.toJSON()
           : event.candidate
-        void this.sendSignal(sId, 'candidate', payload)
+        conn.candidateBatcher.enqueue(payload)
+      }
+    }
+
+    pc.onicegatheringstatechange = () => {
+      if (conn.disposed || conn.pc !== pc) return
+      if (pc.iceGatheringState === 'complete') {
+        void conn.candidateBatcher.flush()
       }
     }
 
@@ -635,18 +681,39 @@ export class TeacherReceiverCore {
 
   async sendSignal(sinhVienId, type, data) {
     if (!this.phienId || !sinhVienId) return false
+    const sId = Number(sinhVienId)
+    const conn = this.connections.get(sId)
 
     try {
-      await this.api.post('/webrtc/signal', {
-        phienId: this.phienId,
-        sinhVienId,
-        type,
-        data,
-      })
-      return true
+      return await postWebRtcSignal(
+        this.api,
+        {
+          phienId: this.phienId,
+          sinhVienId: sId,
+          type,
+          data,
+        },
+        {
+          setTimeoutFn: this.setTimeoutFn,
+          isStillValid: () => Boolean(this.phienId && (!conn || !conn.disposed)),
+        }
+      )
     } catch (err) {
-      console.warn(`[WebRTC Receiver] Lỗi gửi signal '${type}' tới SV #${sinhVienId}:`, err.message)
+      console.warn(`[WebRTC Receiver] Lỗi gửi signal '${type}' tới SV #${sId}:`, err.message)
       return false
+    }
+  }
+
+  updateStudentAttemptState(sinhVienId, attemptStarted) {
+    const sId = Number(sinhVienId)
+    const conn = this.connections.get(sId)
+    if (!conn || conn.disposed) return
+    const nextStarted = Boolean(attemptStarted)
+    if (conn.attemptStarted === nextStarted) return
+    conn.attemptStarted = nextStarted
+    if (nextStarted && conn.subscribed && ['not_started', 'waiting'].includes(conn.connectionState)) {
+      conn.retryCount = 0
+      this.sendRequestOfferWithRetry(sId, { restart: false, isRecovery: false })
     }
   }
 
@@ -658,6 +725,7 @@ export class TeacherReceiverCore {
       conn?.onStateChange?.('failed')
       return false
     }
+    conn.attemptStarted = true
     conn.retryCount = 0
     conn.recoveryCount = 0
     this.closePeerConnection(sId)
@@ -665,11 +733,13 @@ export class TeacherReceiverCore {
     return true
   }
 
-  closePeerConnection(sinhVienId, { preserveOfferDedupe = false } = {}) {
+  closePeerConnection(sinhVienId, { preserveOfferDedupe = false, preservePendingCandidates = false } = {}) {
     const sId = Number(sinhVienId)
     const conn = this.connections.get(sId)
+    conn?.candidateBatcher?.clear()
     if (conn?.pc) {
       conn.pc.onicecandidate = null
+      conn.pc.onicegatheringstatechange = null
       conn.pc.ontrack = null
       conn.pc.onconnectionstatechange = null
       conn.pc.oniceconnectionstatechange = null
@@ -679,7 +749,9 @@ export class TeacherReceiverCore {
     if (conn) {
       this.clearTimeoutFn(conn.recoveryTimer)
       conn.recoveryTimer = null
-      conn.pendingCandidates = []
+      if (!preservePendingCandidates) {
+        conn.pendingCandidates = []
+      }
       conn.hasRemoteOffer = false
       conn.answerSentForLastOffer = false
       if (!preserveOfferDedupe) {

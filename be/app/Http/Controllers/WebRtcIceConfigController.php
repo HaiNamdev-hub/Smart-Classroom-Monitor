@@ -17,19 +17,27 @@ class WebRtcIceConfigController extends Controller
                 'stun:stun2.l.google.com:19302',
             ]),
         ]];
-        $turnConfigured = is_array($turn['urls'] ?? null)
-            && $turn['urls'] !== []
-            && is_string($turn['shared_secret'] ?? null)
-            && $turn['shared_secret'] !== '';
+        $hasUrls = is_array($turn['urls'] ?? null) && $turn['urls'] !== [];
+        $hasSharedSecret = is_string($turn['shared_secret'] ?? null) && $turn['shared_secret'] !== '';
+        $hasStaticCredentials = is_string($turn['username'] ?? null) && $turn['username'] !== ''
+            && is_string($turn['credential'] ?? null) && $turn['credential'] !== '';
+        $turnConfigured = $hasUrls && ($hasSharedSecret || $hasStaticCredentials);
         $expiresAt = null;
 
-        if ($turnConfigured) {
+        if ($hasUrls && $hasSharedSecret) {
             $expiresAt = now()->addMinutes(max(2, min(60, (int) ($turn['ttl_minutes'] ?? 10))));
             $username = $expiresAt->timestamp.':'.$request->user()->getAuthIdentifier();
             $servers[] = [
                 'urls' => $turn['urls'],
                 'username' => $username,
                 'credential' => base64_encode(hash_hmac('sha1', $username, $turn['shared_secret'], true)),
+                'credentialType' => 'password',
+            ];
+        } elseif ($hasUrls && $hasStaticCredentials) {
+            $servers[] = [
+                'urls' => $turn['urls'],
+                'username' => $turn['username'],
+                'credential' => $turn['credential'],
                 'credentialType' => 'password',
             ];
         }

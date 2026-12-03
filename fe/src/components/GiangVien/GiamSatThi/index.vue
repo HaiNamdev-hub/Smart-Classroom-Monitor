@@ -310,14 +310,14 @@ const liveCameraCount = computed(() => {
 
 const connectingCount = computed(() => {
   return students.value.filter((s) =>
-    s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa && ['connecting', 'recovering'].includes(s.webcamStatus)
+    s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa && ['camera_ready', 'connecting', 'recovering'].includes(s.webcamStatus)
   ).length
 })
 
 const offlineCount = computed(() => {
   return students.value.filter((s) =>
     s.yeuCauCamera === true && !s.daNopBai && !s.biKhoa &&
-    ['waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
+    ['not_started', 'waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
   ).length
 })
 
@@ -361,10 +361,10 @@ const filteredStudents = computed(() => {
     if (cameraRequired.value && filterStatus.value === 'submitted' && !s.daNopBai) return false
     if (cameraRequired.value && filterStatus.value === 'locked' && !s.biKhoa) return false
     if (cameraRequired.value && filterStatus.value === 'live' && (s.yeuCauCamera !== true || s.daNopBai || s.biKhoa || s.webcamStatus !== 'connected')) return false
-    if (cameraRequired.value && filterStatus.value === 'connecting' && (s.yeuCauCamera !== true || !['connecting', 'recovering'].includes(s.webcamStatus))) return false
+    if (cameraRequired.value && filterStatus.value === 'connecting' && (s.yeuCauCamera !== true || !['camera_ready', 'connecting', 'recovering'].includes(s.webcamStatus))) return false
     if (cameraRequired.value && filterStatus.value === 'offline' && (
       s.yeuCauCamera !== true || s.daNopBai || s.biKhoa ||
-      !['waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
+      !['not_started', 'waiting', 'camera_stopped', 'disconnected', 'failed'].includes(s.webcamStatus)
     )) return false
 
     // 3. Lọc theo vi phạm
@@ -483,7 +483,7 @@ async function fetchSessionDetail({ silent = false } = {}) {
       ...student,
       webcamStatus: student.trangThaiCamera === 'not_required'
         ? 'not_required'
-        : (previousStatuses.get(Number(student.sinhVienId)) || 'waiting'),
+        : (previousStatuses.get(Number(student.sinhVienId)) || (student.attemptStarted ? 'waiting' : 'not_started')),
     }))
     recentAlerts.value = data.recentAlerts || []
     cameraPage.value = Math.min(cameraPage.value, totalCameraPages.value)

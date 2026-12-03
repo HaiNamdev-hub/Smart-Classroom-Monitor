@@ -387,8 +387,17 @@ function stopWebRtcSessionBootstrap() {
   webrtcSessionBootstrap = null
 }
 
+function canStreamWebRtc() {
+  return ['PRE_EXAM', 'PREPARING', 'IN_PROGRESS', 'CAMERA_BLOCKED'].includes(examPhase.value)
+    && requiresCamera.value
+    && (!isHybridExam.value || Boolean(deviceChoice.value) || officialExamActive.value)
+    && !locked.value
+    && !submitted
+    && !disposed
+}
+
 function initWebRtcIfReady() {
-  if (!officialExamActive.value || !requiresCamera.value || !phienGiamSatId.value || !sinhVienId.value || !examCameraStream.value) return false
+  if (!canStreamWebRtc() || !phienGiamSatId.value || !sinhVienId.value || !examCameraStream.value) return false
 
   stopWebRtcSessionBootstrap()
   if (import.meta.env.DEV) console.debug('[SinhVien WebRTC] Có đủ phiên, hồ sơ và webcam; khởi tạo signaling.')
@@ -399,11 +408,11 @@ function initWebRtcIfReady() {
 }
 
 function startWebRtcSessionBootstrap() {
-  if (webrtcSessionBootstrap || !officialExamActive.value || !requiresCamera.value || !examCameraStream.value || submitted || disposed) return
+  if (webrtcSessionBootstrap || !canStreamWebRtc() || !examCameraStream.value) return
 
   webrtcSessionBootstrap = createWebRtcSessionBootstrap({
     intervalMs: 5000,
-    shouldRun: () => officialExamActive.value && requiresCamera.value && !!examCameraStream.value && !submitted && !disposed,
+    shouldRun: () => canStreamWebRtc() && !!examCameraStream.value,
     readContext: async () => {
       const response = await api.get(endpoint('/trang-thai'))
       const data = response.data?.data ?? response.data
@@ -433,7 +442,7 @@ function startWebRtcSessionBootstrap() {
 
 function handleCameraStreamReady(stream) {
   examCameraStream.value = stream
-  latencyTracker.mark(sinhVienId.value || 'student', 'camera_stream_ready')
+  latencyTracker.mark(sinhVienId.value || 'student', 'camera_stream_ready', { overwrite: false })
   if (import.meta.env.DEV) console.debug('[SinhVien WebRTC] Webcam ready; đang kiểm tra ngữ cảnh signaling.')
 
   const sameSession = Number(studentSender.phienId) === Number(phienGiamSatId.value)
@@ -442,7 +451,7 @@ function handleCameraStreamReady(stream) {
     studentSender.updateStream(stream)
     return
   }
-  if (officialExamActive.value && !initWebRtcIfReady()) startWebRtcSessionBootstrap()
+  if (canStreamWebRtc() && !initWebRtcIfReady()) startWebRtcSessionBootstrap()
 }
 
 function handleCameraStreamStopped() {
@@ -1689,6 +1698,10 @@ async function submitExam(auto = false) {
     }
 
     submitted = true
+    stopWebRtcSessionBootstrap()
+    webrtcConnected.value = false
+    examCameraStream.value = null
+    studentSender.disconnect()
     await removeLocalDraftBackup().catch(() => {})
     submitReturnFocusRef.value = null
     showConfirm.value = false

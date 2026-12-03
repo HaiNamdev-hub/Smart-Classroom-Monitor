@@ -52,6 +52,26 @@ class WebRtcIceConfigTest extends TestCase
         $this->assertLessThanOrEqual(now()->addMinutes(10)->timestamp, $expiry);
     }
 
+    public function test_static_turn_credentials_are_returned_when_shared_secret_is_absent(): void
+    {
+        $user = $this->user();
+        config([
+            'services.turn.urls' => ['turn:static.example.test:3478?transport=tcp'],
+            'services.turn.shared_secret' => null,
+            'services.turn.username' => 'static-turn-user',
+            'services.turn.credential' => 'static-turn-pass',
+        ]);
+        Sanctum::actingAs($user);
+
+        $response = $this->getJson('/api/webrtc/ice-config')->assertOk()
+            ->assertJsonPath('turnConfigured', true)
+            ->assertJsonPath('expiresAt', null);
+        $turn = $response->json('iceServers.1');
+        $this->assertSame('turn:static.example.test:3478?transport=tcp', $turn['urls'][0]);
+        $this->assertSame('static-turn-user', $turn['username']);
+        $this->assertSame('static-turn-pass', $turn['credential']);
+    }
+
     private function user(): NguoiDung
     {
         $roleId = DB::table('vai_tro')->insertGetId([

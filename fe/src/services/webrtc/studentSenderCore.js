@@ -1,5 +1,6 @@
 import { inspectSdp, logSdpDiagnostics, prepareRemoteDescription } from './sdpDiagnostics.js'
 import latencyTracker from './latencyMetrics.js'
+import { createCandidateBatcher, postWebRtcSignal } from './signalTransport.js'
 
 const STUCK_NEGOTIATION_MS = 1500
 const STABLE_ICE_CHECK_GRACE_MS = 4000
@@ -52,6 +53,17 @@ export class StudentSenderCore {
     this.sessionGeneration = 0
     this.lastOfferSentAt = 0
     this.answerReceivedForCurrentPc = false
+    this.candidateBatcher = createCandidateBatcher({
+      setTimeoutFn: this.setTimeoutFn,
+      clearTimeoutFn: this.clearTimeoutFn,
+      sendBatch: (items) => {
+        if (!Array.isArray(items) || items.length === 0) return Promise.resolve(true)
+        if (items.length === 1) {
+          return this.sendSignal('candidate', items[0])
+        }
+        return this.sendSignal('candidates', items)
+      },
+    })
   }
 
   debugLog(...args) {
@@ -75,7 +87,7 @@ export class StudentSenderCore {
 
     const nextPhienId = Number(phienId)
     const nextSinhVienId = Number(sinhVienId)
-    this.latencyTracker.mark(nextSinhVienId, 'student_sender_init')
+    this.latencyTracker.mark(nextSinhVienId, 'student_sender_init', { overwrite: false })
 
     if (this.phienId === nextPhienId && this.sinhVienId === nextSinhVienId) {
       this.onStateChange = onStateChange
@@ -101,6 +113,7 @@ export class StudentSenderCore {
     this.onStateChange = onStateChange
 
     this.debugLog(`Khởi tạo WebRTC Sender: phienId=${this.phienId}, sinhVienId=${this.sinhVienId}`)
+    void this.getRtcConfiguration?.().catch(() => { })
     this.subscribeChannel()
   }
 
@@ -108,7 +121,7 @@ export class StudentSenderCore {
     if (!this.phienId || !this.sinhVienId || !this.hasLiveVideoTrack()) return false
     const sent = await this.sendSignal('camera_ready', null)
     if (sent) {
-      this.latencyTracker.mark(this.sinhVienId, 'camera_ready_sent')
+      this.latencyTracker.mark(this.sinhVienId, 'camera_ready_sent', { overwrite: false })
     }
     return sent
   }
@@ -230,6 +243,14 @@ export class StudentSenderCore {
         await this.handleRemoteCandidate(data)
         break
 
+      case 'candidates':
+        if (Array.isArray(data)) {
+          for (const candidateItem of data) {
+            await this.handleRemoteCandidate(candidateItem)
+          }
+        }
+        break
+
       default:
         break
     }
@@ -265,7 +286,14 @@ export class StudentSenderCore {
         const payload = typeof event.candidate.toJSON === 'function'
           ? event.candidate.toJSON()
           : event.candidate
-        void this.sendSignal('candidate', payload)
+        this.candidateBatcher.enqueue(payload)
+      }
+    }
+
+    pc.onicegatheringstatechange = () => {
+      if (this.peerConnection !== pc || expectedGeneration !== this.sessionGeneration) return
+      if (pc.iceGatheringState === 'complete') {
+        void this.candidateBatcher.flush()
       }
     }
 
@@ -486,14 +514,23 @@ export class StudentSenderCore {
   async sendSignal(type, data) {
     if (!this.phienId || !this.sinhVienId) return false
 
+    const expectedGeneration = this.sessionGeneration
     try {
-      await this.api.post('/webrtc/signal', {
-        phienId: this.phienId,
-        sinhVienId: this.sinhVienId,
-        type,
-        data,
-      })
-      return true
+      return await postWebRtcSignal(
+        this.api,
+        {
+          phienId: this.phienId,
+          sinhVienId: this.sinhVienId,
+          type,
+          data,
+        },
+        {
+          setTimeoutFn: this.setTimeoutFn,
+          isStillValid: () =>
+            expectedGeneration === this.sessionGeneration &&
+            Boolean(this.phienId && this.sinhVienId),
+        }
+      )
     } catch (err) {
       console.warn(`[WebRTC Sender] Không thể gửi signaling '${type}':`, err.message)
       return false
@@ -503,8 +540,10 @@ export class StudentSenderCore {
   closePeerConnection() {
     this.clearTimeoutFn(this.recoveryTimer)
     this.recoveryTimer = null
+    this.candidateBatcher?.clear()
     if (this.peerConnection) {
       this.peerConnection.onicecandidate = null
+      this.peerConnection.onicegatheringstatechange = null
       this.peerConnection.onconnectionstatechange = null
       this.peerConnection.oniceconnectionstatechange = null
       this.peerConnection.close()
@@ -535,7 +574,7 @@ export class StudentSenderCore {
         sinhVienId,
         type: 'camera_stopped',
         data: null,
-      }).catch(() => {})
+      }).catch(() => { })
     }
   }
 }
